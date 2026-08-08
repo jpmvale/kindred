@@ -205,3 +205,64 @@ describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
     expect(screen.queryByText('Aniversário (falecido)')).not.toBeInTheDocument();
   });
 });
+
+describe('CalendarPage em tela estreita', () => {
+  // O `test-setup.ts` responde "não casa" para toda media query, o que põe os
+  // testes na moldura larga. Aqui a resposta vira "casa" — é o que faz o mês
+  // sair como agenda (ADR-029).
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({
+          matches: true,
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('troca a grade do mês por uma agenda dos dias que têm data', async () => {
+    vi.mocked(peopleApi.getAll).mockResolvedValue([
+      pessoa('Bruno Carvalho', '1987-07-19'),
+      pessoa('Carla Dias', '1990-07-19'),
+      pessoa('Beatriz Souza', '1991-08-21'),
+    ]);
+    montar();
+    await screen.findByRole('heading', { level: 2 });
+
+    expect(document.querySelector('.calendar-grid')).not.toBeInTheDocument();
+
+    const agenda = document.querySelector('.calendar-agenda') as HTMLElement;
+    const dias = within(agenda).getAllByRole('listitem');
+    // Julho tem 31 dias e só um deles tem aniversário: os vazios não entram.
+    expect(dias).toHaveLength(1);
+    expect(within(dias[0]).getByText('19')).toBeInTheDocument();
+    expect(within(dias[0]).getByText('Dom')).toBeInTheDocument();
+    expect(within(dias[0]).getByTitle(/Bruno Carvalho/)).toBeInTheDocument();
+    expect(within(dias[0]).getByTitle(/Carla Dias/)).toBeInTheDocument();
+    // Agosto é outro mês — continua fora da agenda, como estava fora da grade.
+    expect(within(agenda).queryByTitle(/Beatriz Souza/)).not.toBeInTheDocument();
+  });
+
+  it('mês sem nenhuma data avisa, em vez de mostrar agenda vazia', async () => {
+    vi.mocked(peopleApi.getAll).mockResolvedValue([
+      pessoa('Beatriz Souza', '1991-08-21'),
+    ]);
+    montar();
+    await screen.findByRole('heading', { level: 2 });
+
+    expect(screen.getByText('Nenhuma data neste mês.')).toBeInTheDocument();
+    expect(document.querySelector('.calendar-agenda')).not.toBeInTheDocument();
+  });
+
+  it('abrevia o mês no cabeçalho — por extenso não cabe entre as setas', async () => {
+    montar();
+    expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent(
+      /^Jul/,
+    );
+  });
+});

@@ -648,13 +648,13 @@ export default function PersonFormPage() {
 
           <div className="form-group">
             <label htmlFor="pessoa-foto">Foto de perfil</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="photo-field">
               <div className="avatar" style={{ width: 64, height: 64, fontSize: '1.25rem' }}>
                 {photoPreview
                   ? <img src={photoPreview} alt={`Foto de ${form.name || 'perfil'}`} />
                   : (form.name.charAt(0).toUpperCase() || '?')}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <div className="photo-field-controls">
                 <input
                   id="pessoa-foto"
                   type="file"

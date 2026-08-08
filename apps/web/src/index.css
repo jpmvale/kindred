@@ -214,6 +214,11 @@
   padding: 0;
 }
 
+html {
+  /* Sem isto o Safari do iPhone aumenta a fonte sozinho ao girar o aparelho. */
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: system-ui, -apple-system, sans-serif;
   background: var(--page);
@@ -221,9 +226,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * `100dvh` e não `100vh`: no celular a barra do navegador aparece e some, e
+ * `vh` congela na altura maior — o rodapé da barra lateral ficava escondido
+ * atrás dela. O `100vh` fica como reserva para quem não entende `dvh`.
+ */
 .app-layout {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -232,6 +243,11 @@ body {
   overflow-y: auto;
   min-width: 0;
   position: relative;
+}
+
+/* A barra de topo é a moldura do celular; no desktop ela não existe (ADR-029). */
+.app-topbar {
+  display: none;
 }
 
 .page {
@@ -244,7 +260,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   margin-bottom: 1.5rem;
+}
+
+/* Tabela larga demais rola dentro da própria caixa — a página nunca rola de lado. */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .page-header h1 {
@@ -541,6 +565,38 @@ fieldset legend {
   display: flex;
   gap: 0.75rem;
   margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* Miniatura à esquerda, seletor e dica à direita — que passam para baixo dela
+ * quando a linha não dá (o "Nenhum arquivo escolhido" do navegador é largo). */
+.photo-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* O seletor pode vir sozinho (cadastro inicial) ou embrulhado com a dica e o
+ * "Remover foto" (edição) — os dois ocupam o resto da linha e quebram junto. */
+.photo-field-controls,
+.photo-field > input[type='file'] {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.photo-field-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* Campo + botão numa linha só — que vira duas quando a linha não dá. */
+.inline-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
 }
 
 /* ─── Botões ─────────────────────────────────────────────────────────────── */
@@ -1031,6 +1087,76 @@ button:disabled {
   color: var(--cal-death-fg);
 }
 
+/* ─── Agenda do mês (o desenho do mês no celular, ADR-029) ─────────────────── */
+
+.calendar-agenda {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-agenda-day {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.6rem 0.25rem;
+  border-top: 1px solid var(--divider);
+}
+
+.calendar-agenda-day:first-child {
+  border-top: none;
+}
+
+/* Coluna fixa para a data: com largura variável os nomes começariam desalinhados
+ * de uma linha para a outra, e a lista perderia a coluna de leitura. */
+.calendar-agenda-date {
+  flex: 0 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.calendar-agenda-number {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-agenda-weekday {
+  font-size: 0.7rem;
+  color: var(--faint);
+}
+
+.calendar-agenda-day.is-today .calendar-agenda-number {
+  color: var(--primary);
+}
+
+.calendar-agenda-day.is-today .calendar-agenda-date {
+  border-left: 2px solid var(--cal-today-border);
+  margin-left: -2px;
+}
+
+.calendar-agenda-entries {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  justify-content: center;
+}
+
+/* Na agenda o nome inteiro cabe — o corte com reticências é da grade. */
+.calendar-agenda-entries .calendar-birthday-chip {
+  font-size: 0.82rem;
+  padding: 0.25rem 0.55rem;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1116,6 +1242,20 @@ button:disabled {
  * `TreePage`, que também usa `var(...)`.
  */
 
+/* Preenche a moldura (`.app-main` é `position: relative`) em vez de medir a
+ * viewport — no celular a barra de topo já comeu uma faixa dela. */
+.tree-viewport {
+  position: absolute;
+  inset: 0;
+}
+
+.tree-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
 .react-flow__background-pattern {
   fill: var(--tree-dots);
 }
@@ -1184,7 +1324,8 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
+  height: 100%;
+  min-height: 60vh;
   color: var(--faint);
   gap: 8px;
 }
@@ -1782,4 +1923,301 @@ button:disabled {
 /* Hierarquia dos cartões: título com mais peso e corpo com mais respiro. */
 .landing-grid .card-body h3 {
   font-size: 1.0625rem;
+}
+
+/* ─── Tela estreita (ADR-029) ────────────────────────────────────────────────
+ *
+ * Bloco único no fim do arquivo, e não um `@media` ao lado de cada regra: o
+ * celular não é "o desktop mais apertado" — é outra moldura (barra lateral vira
+ * gaveta, mês vira agenda, painel vira folha de baixo), e ler essa moldura
+ * inteira de uma vez vale mais do que ter cada ajuste perto do seu original.
+ *
+ * O ponto de virada é 48rem (768px), o mesmo que o `MOBILE_QUERY` do
+ * `use-media-query.ts` usa para as trocas que o CSS sozinho não faz. Mudou aqui,
+ * mude lá.
+ */
+
+/* Texto que só cabe em tela larga — o rótulo curto fica no lugar. */
+.only-wide {
+  display: inline;
+}
+
+.sidebar-close {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  /* ── Moldura: barra de topo + gaveta ───────────────────────────────────── */
+
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .app-topbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    height: 52px;
+    padding: 0 0.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .app-topbar-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: transparent;
+    color: var(--strong);
+    border-radius: 0.5rem;
+  }
+
+  .app-topbar-menu:active {
+    background: var(--accent);
+  }
+
+  .app-topbar-brand {
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--heading);
+    letter-spacing: -0.02em;
+  }
+
+  .app-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  /*
+   * A gaveta fica fora da tela em vez de sair do DOM: assim ela desliza ao
+   * abrir. `visibility: hidden` junto do `translate` é o que tira o foco e o
+   * leitor de tela de dentro dela enquanto está fechada — só o `translate` a
+   * deixaria alcançável pelo Tab, invisível, ao lado da tela.
+   */
+  .sidebar,
+  .sidebar.is-collapsed {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 70;
+    width: min(17rem, 82vw);
+    min-width: 0;
+    height: 100%;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.22s ease, visibility 0.22s;
+    box-shadow: 0 0 40px rgb(0 0 0 / 0.3);
+  }
+
+  .sidebar.is-open,
+  .sidebar.is-collapsed.is-open {
+    transform: none;
+    visibility: visible;
+  }
+
+  /* Recolher é gesto de desktop: na gaveta o botão do canto fecha. */
+  .sidebar-toggle-desktop {
+    display: none;
+  }
+
+  .sidebar-close {
+    display: flex;
+    padding: 0.5rem;
+  }
+
+  /* Recolhida no desktop e depois estreitada, a gaveta abriria só com ícones. */
+  .sidebar.is-collapsed .sidebar-header,
+  .sidebar.is-collapsed .sidebar-link {
+    justify-content: flex-start;
+    padding: 0 0.875rem;
+  }
+
+  .sidebar.is-collapsed .sidebar-link {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .sidebar-link {
+    /* Alvo de toque: 44px é o mínimo confortável com o polegar. */
+    min-height: 44px;
+    font-size: 0.9375rem;
+  }
+
+  /* ── Páginas ───────────────────────────────────────────────────────────── */
+
+  .page {
+    padding: 1.25rem 0.875rem 3rem;
+  }
+
+  .page-header {
+    margin-bottom: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.375rem;
+  }
+
+  .form-card {
+    padding: 1rem;
+  }
+
+  fieldset {
+    padding: 0.875rem 0.75rem;
+  }
+
+  /*
+   * 16px é o limite abaixo do qual o Safari do iPhone dá zoom sozinho ao focar
+   * o campo — e o zoom não volta, deixando a tela torta pelo resto da visita.
+   */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+
+  input[type='file'] {
+    display: block;
+    width: 100%;
+  }
+
+  /* Botões de formulário ocupam a linha: um alvo de toque largo, e nada de dois
+   * botões espremidos lado a lado com rótulos cortados. */
+  .form-actions {
+    flex-wrap: wrap;
+  }
+
+  .form-actions > button,
+  .form-actions > a {
+    flex: 1 1 10rem;
+    min-height: 44px;
+  }
+
+  /* ── Lista de pessoas ──────────────────────────────────────────────────── */
+
+  .list-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Os dois selects de ordenação dividem a linha em vez de empilhar — juntos
+   * eles cabem, e empilhados empurrariam a lista para baixo da dobra. */
+  .list-toolbar > div:last-child > .form-group {
+    flex: 1 1 0;
+    min-width: 0 !important;
+  }
+
+  .card {
+    padding: 0.875rem;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+  }
+
+  .card-actions {
+    gap: 0.25rem;
+  }
+
+  .btn-icon {
+    padding: 0.5rem;
+  }
+
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    text-align: center;
+  }
+
+  .pagination-controls {
+    justify-content: space-between;
+  }
+
+  /* ── Calendário ────────────────────────────────────────────────────────── */
+
+  .calendar-month-nav h2 {
+    font-size: 1rem;
+  }
+
+  .calendar-card {
+    padding: 0.75rem;
+  }
+
+  .calendar-upcoming-table {
+    font-size: 0.85rem;
+  }
+
+  .calendar-upcoming-table th,
+  .calendar-upcoming-table td {
+    white-space: nowrap;
+  }
+
+  /* ── Árvore ────────────────────────────────────────────────────────────── */
+
+  /*
+   * Os controles ficam menores e a legenda some: numa tela de 375px ela ocupava
+   * um terço da altura sobre o próprio desenho que explica. Quem precisa dela
+   * está estudando a árvore — e isso se faz na tela grande.
+   */
+  .tree-panel-button,
+  .tree-panel-label {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+
+  .tree-legend {
+    display: none;
+  }
+
+  .react-flow__controls {
+    transform: scale(0.9);
+    transform-origin: bottom left;
+  }
+
+  /*
+   * O card de detalhe vira folha de baixo: uma coluna de 352px encostada na
+   * direita cobriria a tela inteira do celular e ainda pareceria uma gaveta
+   * lateral pela metade.
+   */
+  .person-detail-panel {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-width: none;
+    max-height: 78dvh;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 0.28);
+  }
+
+  .pd-scroll {
+    padding: 1.25rem 1rem 0.75rem;
+  }
+
+  .pd-footer {
+    padding: 0.75rem 1rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .pd-close {
+    width: 34px;
+    height: 34px;
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+
+  .only-wide {
+    display: none;
+  }
 }

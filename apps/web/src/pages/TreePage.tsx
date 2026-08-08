@@ -518,7 +518,10 @@ function TreeContent() {
   }
 
   return (
-    <div style={{ width: '100%', height: '100vh' }}>
+    // Preenche a moldura em vez de medir a viewport: no celular a barra de topo
+    // come uma faixa, e `100vh` empurraria os controles da árvore para fora da
+    // tela. Quem dá a altura é o `.app-main`, que é `position: relative`.
+    <div className="tree-viewport">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -540,13 +543,13 @@ function TreeContent() {
         <Controls showInteractive={false} style={{ boxShadow: 'var(--shadow-panel)', borderRadius: 8 }} />
 
         <Panel position="top-right">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="tree-panel-stack">
             <button
               className="tree-panel-button"
               onClick={handleExpandAllRelationships}
               title="Abrir todos os relacionamentos"
             >
-              Abrir todos relacionamentos
+              Abrir todos<span className="only-wide"> relacionamentos</span>
             </button>
             <label className="tree-panel-label">
               <input

@@ -1092,3 +1092,58 @@ auto-avanço e backspace, o calendário com data sem ano) e os 208 que já exist
 API, todos verdes. Na base real: backup antes de tudo, migration aplicada com as 191 datas
 preservadas, passagem seca conferida pessoa a pessoa e então `--apply` — 7 encurtadas para o ano, e o
 Raimundo da Silva Moreno mantido em `1942-01-01`, que é a data de verdade dele.
+
+---
+
+## ADR-029 — Celular: a moldura muda, o desenho quase não
+
+**Contexto.** O kindred nasceu com uma única moldura: barra lateral de 220px fixa à esquerda,
+conteúdo ao lado, `.app-layout` com `height: 100vh` e `overflow: hidden`. Em 375px isso não
+"apertava" — **quebrava**: a barra comia 60% da largura, o conteúdo ficava numa faixa de ~150px e a
+página não rolava de lado para compensar, porque o `overflow: hidden` do layout a prendia. Nome de
+pessoa saía uma letra por linha. Fora as três media queries que existiam, todas da tela de
+aterrissagem: o app logado não tinha nenhuma.
+
+**Decisão — um ponto de virada em 48rem (768px), e o celular é uma moldura diferente, não a mesma
+moldura menor.**
+
+O que muda é a **moldura**, e só ela:
+
+- **A barra lateral vira gaveta**, aberta por uma barra de topo com o botão de menu. Recolher
+  (`is-collapsed`) continua sendo gesto de desktop; abrir (`is-open`) é gesto de celular — dois
+  estados separados em `AppLayout`, porque um booleano só faria a gaveta nascer meio aberta para quem
+  tivesse recolhido a barra antes. A gaveta fica no DOM para poder deslizar, e é `visibility: hidden`
+  — e não só `translateX(-100%)` — que a tira do Tab e do leitor de tela enquanto está fechada.
+- **O card de detalhe da árvore vira folha de baixo.** Uma coluna de 352px encostada na direita
+  cobriria a tela inteira e ainda pareceria uma gaveta lateral pela metade.
+- **A grade do mês vira agenda** — o único caso em que o CSS não bastava (abaixo).
+- **`100dvh` no lugar de `100vh`** no layout: a barra do navegador do celular aparece e some, e `vh`
+  congela na altura maior, escondendo o rodapé da barra lateral atrás dela.
+
+O resto é o mesmo desenho com outras medidas — respiro menor, cabeçalhos que quebram, campo de 16px
+(abaixo disso o Safari do iPhone dá zoom sozinho ao focar, e o zoom não volta), alvo de toque de
+44px, tabela larga rolando dentro da própria caixa em vez de arrastar a página.
+
+**Um bloco de media query no fim do `index.css`, não um `@media` ao lado de cada regra.** É a escolha
+menos óbvia daqui. Ter cada ajuste perto do original é bom quando o ajuste é uma medida; quando a
+moldura inteira é outra, ler a moldura de uma vez vale mais do que ler trinta ajustes espalhados —
+foi assim que a aterrissagem já fazia.
+
+**O que o CSS não resolve ganhou um gancho, não um `display: none`.** Sete colunas em 375px dão ~45px
+por dia: nenhum nome cabe, e o mês vira uma parede de bolinhas. No celular ele é **agenda** — só os
+dias que têm alguma data, um por linha, nome inteiro. Isso é outro DOM, não outro CSS. Desenhar os
+dois e esconder um com `display: none` deixaria os dois no documento, e o leitor de tela leria o mês
+duas vezes; daí o `use-media-query.ts`, com `useSyncExternalStore` para a primeira pintura já sair
+certa. O gancho é para exceções — a regra continua sendo resolver no CSS, e hoje o calendário é a
+única. O ponto de virada está escrito nos dois lugares (`MOBILE_QUERY` e o `@media`), e é o comentário
+de cada um que lembra de mudar o outro.
+
+**A legenda da árvore some no celular.** Ela ocupava um terço da altura sobre o próprio desenho que
+explica. Quem está lendo a legenda está estudando a árvore, e isso se faz na tela grande — foi a
+única informação que a moldura estreita perdeu de propósito.
+
+**Verificado** no navegador em 375px e 768px, tela a tela (lista, calendário, árvore com o card
+aberto, formulário, locais, configurações), com o desktop conferido depois para garantir que nada
+regrediu, e `document.documentElement.scrollWidth` medido igual à viewport em cada uma — a página não
+rola de lado em nenhuma. Mais 3 testes no calendário (a agenda, o mês vazio, o cabeçalho abreviado),
+com os 225 do web e os 84 da API verdes.

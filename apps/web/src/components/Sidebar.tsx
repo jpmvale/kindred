@@ -7,6 +7,9 @@ interface Props {
   user: AuthUser;
   collapsed: boolean;
   onToggle: () => void;
+  /** Gaveta aberta — só vale no celular; no desktop a barra está sempre visível. */
+  open: boolean;
+  onClose: () => void;
 }
 
 function PeopleIcon() {
@@ -64,6 +67,15 @@ function SettingsIcon() {
   );
 }
 
+function CloseIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  );
+}
+
 function ChevronLeft() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -98,7 +110,7 @@ const NAV_ITEMS = [
   { to: '/settings',  label: 'Configurações', Icon: SettingsIcon },
 ];
 
-export default function Sidebar({ user, collapsed, onToggle }: Props) {
+export default function Sidebar({ user, collapsed, onToggle, open, onClose }: Props) {
   async function handleLogout() {
     await authApi.logout();
     // Recarga completa, não navegação do router: descarta qualquer dado em
@@ -107,15 +119,25 @@ export default function Sidebar({ user, collapsed, onToggle }: Props) {
   }
 
   return (
-    <aside className={`sidebar${collapsed ? ' is-collapsed' : ''}`}>
+    <aside
+      className={`sidebar${collapsed ? ' is-collapsed' : ''}${open ? ' is-open' : ''}`}
+    >
       <div className="sidebar-header">
         {!collapsed && <span className="sidebar-brand">Kindred</span>}
         <button
-          className="sidebar-toggle"
+          className="sidebar-toggle sidebar-toggle-desktop"
           onClick={onToggle}
           title={collapsed ? 'Expandir' : 'Recolher'}
         >
           {collapsed ? <ChevronRight /> : <ChevronLeft />}
+        </button>
+        <button
+          className="sidebar-toggle sidebar-close"
+          onClick={onClose}
+          title="Fechar menu"
+          aria-label="Fechar menu"
+        >
+          <CloseIcon />
         </button>
       </div>
 

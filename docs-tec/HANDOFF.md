@@ -1,8 +1,26 @@
 # HANDOFF — estado atual
 
-_Atualizado em 06/08/2026._
+_Atualizado em 08/08/2026._
 
-## Última mudança — aterrissagem pública na raiz (06/08/2026)
+## Última mudança — o app logado passou a caber no celular (08/08/2026)
+
+Fora da aterrissagem, o kindred não tinha **uma** media query: barra lateral de 220px fixa, conteúdo
+espremido numa faixa de ~150px em 375px, e `overflow: hidden` no layout impedindo até rolar de lado
+para compensar. Nome de pessoa saía uma letra por linha; o calendário, uma parede de bolinhas.
+
+Agora há um ponto de virada em **48rem** (ADR-029): abaixo dele a barra lateral vira **gaveta** com
+barra de topo, o card de detalhe da árvore vira **folha de baixo**, a grade do mês vira **agenda** dos
+dias que têm alguma data, e o layout mede `100dvh` em vez de `100vh`. O resto é o mesmo desenho com
+outras medidas — campo de 16px (abaixo disso o Safari do iPhone dá zoom sozinho e não volta), alvo de
+toque de 44px, tabela rolando dentro da própria caixa.
+
+O CSS de tela estreita é **um bloco no fim do `index.css`**, como já era o da aterrissagem. O único
+caso que o CSS não resolvia — grade contra agenda, que é outro DOM — ganhou o `use-media-query.ts`;
+o gancho é para exceções, e hoje o calendário é a única.
+
+Mesma frente ainda em aberto no coda; o expense-analyzer já era responsivo.
+
+## Última mudança anterior — aterrissagem pública na raiz (06/08/2026)
 
 `/` era um `<Navigate to="/people">` **dentro do layout**, e o layout exige sessão: na prática, quem
 abria o endereço do kindred caía numa tela de e-mail e senha sem uma palavra sobre o que o app é.

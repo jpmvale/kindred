@@ -101,7 +101,7 @@ export default function SetupPage() {
           </div>
           <div className="form-group">
             <label htmlFor="setup-foto">Foto de perfil</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="photo-field">
               <div className="avatar" style={{ width: 64, height: 64, fontSize: '1.25rem' }}>
                 {photoPreview
                   ? <img src={photoPreview} alt="Sua foto" />

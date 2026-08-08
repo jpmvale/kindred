@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import type { Person } from '@kindred/types';
+import { MOBILE_QUERY, useMediaQuery } from '../use-media-query';
 import {
   buildEntries,
   entriesByDay,
@@ -13,6 +14,7 @@ import {
 
 const WEEK_DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTH_FORMATTER = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const SHORT_MONTH_FORMATTER = new Intl.DateTimeFormat('pt-BR', { month: 'short', year: 'numeric' });
 
 /** O que cada tipo de data mostra na grade (RN-020). */
 const KIND_STYLE: Record<CalendarEntryKind, { icon: string; className: string; label: string }> = {
@@ -44,33 +46,89 @@ function UpcomingTable({
       {entries.length === 0 ? (
         <p className="calendar-empty-text">{empty}</p>
       ) : (
-        <table className="calendar-upcoming-table">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Data</th>
-              <th>Dias faltantes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.key}>
-                <td title={entryTitle(entry, entry.nextDate)}>
-                  {entry.kind === 'MEMORIAL_BIRTHDAY' && (
-                    <span className="calendar-memorial-mark" aria-hidden="true">
-                      🕯️{' '}
-                    </span>
-                  )}
-                  {entry.name}
-                </td>
-                <td>{entry.nextDate.toLocaleDateString('pt-BR')}</td>
-                <td>{entry.daysUntil}</td>
+        <div className="table-scroll">
+          <table className="calendar-upcoming-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Data</th>
+                <th>Dias faltantes</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {entries.map((entry) => (
+                <tr key={entry.key}>
+                  <td title={entryTitle(entry, entry.nextDate)}>
+                    {entry.kind === 'MEMORIAL_BIRTHDAY' && (
+                      <span className="calendar-memorial-mark" aria-hidden="true">
+                        🕯️{' '}
+                      </span>
+                    )}
+                    {entry.name}
+                  </td>
+                  <td>{entry.nextDate.toLocaleDateString('pt-BR')}</td>
+                  <td>{entry.daysUntil}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
+  );
+}
+
+/**
+ * O mês no celular (ADR-029). Uma grade de sete colunas em 375px dá ~45px por
+ * dia — não cabe nome nenhum, e o mês vira uma parede de bolinhas. Aqui o mês é
+ * lido como agenda: só os dias que têm alguma data, um por linha, com o nome
+ * inteiro visível. Os dias vazios não somem por descuido — num mês típico eles
+ * são a maioria, e listá-los empurraria o que interessa para fora da tela.
+ */
+function MonthAgenda({
+  year,
+  monthIndex,
+  daysInMonth,
+  byDay,
+  todayDay,
+  isCurrentMonth,
+  renderChip,
+}: {
+  year: number;
+  monthIndex: number;
+  daysInMonth: number;
+  byDay: Map<number, CalendarEntry[]>;
+  todayDay: number;
+  isCurrentMonth: boolean;
+  renderChip: (entry: CalendarEntry) => ReactNode;
+}) {
+  const days = Array.from({ length: daysInMonth }, (_, idx) => idx + 1).filter(
+    (day) => (byDay.get(day) ?? []).length > 0,
+  );
+
+  if (days.length === 0) {
+    return <p className="calendar-empty-text">Nenhuma data neste mês.</p>;
+  }
+
+  return (
+    <ol className="calendar-agenda">
+      {days.map((day) => {
+        const isToday = isCurrentMonth && day === todayDay;
+        return (
+          <li key={day} className={`calendar-agenda-day${isToday ? ' is-today' : ''}`}>
+            <div className="calendar-agenda-date">
+              <span className="calendar-agenda-number">{day}</span>
+              <span className="calendar-agenda-weekday">
+                {WEEK_DAYS[new Date(year, monthIndex, day).getDay()]}
+              </span>
+            </div>
+            <div className="calendar-agenda-entries">
+              {(byDay.get(day) ?? []).map(renderChip)}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -104,7 +162,11 @@ export default function CalendarPage() {
     [entries, monthIndex],
   );
 
-  const monthLabel = toTitleCase(MONTH_FORMATTER.format(currentMonthDate));
+  // Numa tela estreita "Agosto de 2026" quebra em três linhas entre as setas.
+  const compact = useMediaQuery(MOBILE_QUERY);
+  const monthLabel = toTitleCase(
+    (compact ? SHORT_MONTH_FORMATTER : MONTH_FORMATTER).format(currentMonthDate),
+  );
 
   const startOfToday = useMemo(() => {
     const now = new Date();
@@ -179,27 +241,39 @@ export default function CalendarPage() {
           </button>
         </div>
 
-        <div className="calendar-grid">
-          {WEEK_DAYS.map((label) => (
-            <div key={label} className="calendar-weekday">{label}</div>
-          ))}
+        {compact ? (
+          <MonthAgenda
+            year={year}
+            monthIndex={monthIndex}
+            daysInMonth={daysInMonth}
+            byDay={byDay}
+            todayDay={todayDay}
+            isCurrentMonth={year === todayYear && monthIndex === todayMonth}
+            renderChip={renderChip}
+          />
+        ) : (
+          <div className="calendar-grid">
+            {WEEK_DAYS.map((label) => (
+              <div key={label} className="calendar-weekday">{label}</div>
+            ))}
 
-          {Array.from({ length: firstDayWeekIndex }).map((_, idx) => (
-            <div key={`empty-${idx}`} className="calendar-day calendar-day-empty" />
-          ))}
+            {Array.from({ length: firstDayWeekIndex }).map((_, idx) => (
+              <div key={`empty-${idx}`} className="calendar-day calendar-day-empty" />
+            ))}
 
-          {Array.from({ length: daysInMonth }).map((_, idx) => {
-            const day = idx + 1;
-            const isToday = year === todayYear && monthIndex === todayMonth && day === todayDay;
+            {Array.from({ length: daysInMonth }).map((_, idx) => {
+              const day = idx + 1;
+              const isToday = year === todayYear && monthIndex === todayMonth && day === todayDay;
 
-            return (
-              <div key={day} className={`calendar-day ${isToday ? 'calendar-day-today' : ''}`}>
-                <div className="calendar-day-number">{day}</div>
-                {(byDay.get(day) ?? []).map(renderChip)}
-              </div>
-            );
-          })}
-        </div>
+              return (
+                <div key={day} className={`calendar-day ${isToday ? 'calendar-day-today' : ''}`}>
+                  <div className="calendar-day-number">{day}</div>
+                  {(byDay.get(day) ?? []).map(renderChip)}
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {showDeaths && (
           <div className="calendar-legend">
