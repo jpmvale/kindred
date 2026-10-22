@@ -7,22 +7,12 @@
     <title>Kindred</title>
     <!--
       O tema tem de estar no <html> antes da primeira pintura, senão a tela pisca clara até o bundle
-      carregar. É a única cópia da chave e da regra que existe fora do `src/theme.ts` — mexeu lá,
-      mexa aqui.
+      carregar. Mora em `public/tema.js`, e não aqui dentro, porque o CSP em vigor é
+      `script-src 'self'` e recusa script embutido — o arquivo explica a escolha.
+
+      SEM `defer` e SEM `async` de propósito: o navegador precisa parar e executar antes de pintar.
     -->
-    <script>
-      (function () {
-        try {
-          var pref = localStorage.getItem('kindred-theme') || 'system';
-          var dark =
-            pref === 'dark' ||
-            (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-        } catch (e) {
-          document.documentElement.dataset.theme = 'light';
-        }
-      })();
-    </script>
+    <script src="/tema.js"></script>
   </head>
   <body>
     <div id="root"></div>
