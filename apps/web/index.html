@@ -13,6 +13,12 @@
       SEM `defer` e SEM `async` de propósito: o navegador precisa parar e executar antes de pintar.
     -->
     <script src="/tema.js"></script>
+    <!--
+      Métricas de acesso (pulso, o Umami da VPS). O Caddy serve /p.js e a coleta em /api/p nesta
+      mesma origem, por isso a CSP não precisa de nada novo. `data-exclude-search`: query string
+      (convite, token de link) não vai para as métricas.
+    -->
+    <script defer src="/p.js" data-website-id="3ab0a58e-4106-46ac-b652-7898a25daf4d" data-domains="kindred.imp-software.cloud" data-exclude-search="true"></script>
   </head>
   <body>
     <div id="root"></div>
