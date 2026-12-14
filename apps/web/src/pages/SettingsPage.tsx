@@ -14,7 +14,10 @@ export default function SettingsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Configurações</h1>
+        <div className="page-heading">
+          <h1>Configurações</h1>
+          <p className="page-subtitle">Sua conta e as cópias de segurança da árvore.</p>
+        </div>
       </div>
 
       <AccountSettings user={user} />

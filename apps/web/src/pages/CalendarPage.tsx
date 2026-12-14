@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import type { Person } from '@kindred/types';
 import { MOBILE_QUERY, useMediaQuery } from '../use-media-query';
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import {
   buildEntries,
   entriesByDay,
@@ -219,7 +220,10 @@ export default function CalendarPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Calendário</h1>
+        <div className="page-heading">
+          <h1>Calendário</h1>
+          <p className="page-subtitle">Aniversários do mês e quem vem em seguida.</p>
+        </div>
         <label className="calendar-toggle">
           <input
             type="checkbox"
@@ -232,12 +236,12 @@ export default function CalendarPage() {
 
       <div className="calendar-card">
         <div className="calendar-month-nav">
-          <button type="button" className="btn-ghost" onClick={() => shiftMonth(-1)} aria-label="Mês anterior">
-            ←
+          <button type="button" className="btn-ghost btn-square" onClick={() => shiftMonth(-1)} aria-label="Mês anterior">
+            <ChevronLeftIcon size={18} />
           </button>
           <h2>{monthLabel}</h2>
-          <button type="button" className="btn-ghost" onClick={() => shiftMonth(1)} aria-label="Próximo mês">
-            →
+          <button type="button" className="btn-ghost btn-square" onClick={() => shiftMonth(1)} aria-label="Próximo mês">
+            <ChevronRightIcon size={18} />
           </button>
         </div>
 
@@ -266,7 +270,10 @@ export default function CalendarPage() {
               const isToday = year === todayYear && monthIndex === todayMonth && day === todayDay;
 
               return (
-                <div key={day} className={`calendar-day ${isToday ? 'calendar-day-today' : ''}`}>
+                <div
+                  key={day}
+                  className={`calendar-day${isToday ? ' calendar-day-today' : ''}${(byDay.get(day)?.length ?? 0) > 0 ? ' has-entries' : ''}${[0, 6].includes((firstDayWeekIndex + idx) % 7) ? ' is-weekend' : ''}`}
+                >
                   <div className="calendar-day-number">{day}</div>
                   {(byDay.get(day) ?? []).map(renderChip)}
                 </div>

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { TreeMock } from './tree-mock';
+import Brand from '../components/Brand';
+import { GiftIcon, SparkIcon, TreeIcon } from '../components/icons';
 
 /*
  * A aterrissagem de quem chega de fora.
@@ -17,16 +19,19 @@ import { TreeMock } from './tree-mock';
 /** O que o app faz que uma agenda de contatos não faz. */
 const DESTAQUES = [
   {
+    Icone: SparkIcon,
     titulo: 'O parentesco é calculado, não digitado',
     texto:
       'Você diz quem é filho de quem; o kindred deduz o resto. "Prima em 2º grau", "Tio-avô", "Cunhada" — inclusive por afinidade, atravessando a união, até oito passos de distância.',
   },
   {
+    Icone: TreeIcon,
     titulo: 'Uma árvore que se abre por onde você quiser',
     texto:
       'Ancestrais, descendentes, irmãos e ramos de primos, um nó por vez. Casais aparecem lado a lado, com a união vigente em linha cheia e a desfeita tracejada — porque as duas coisas são diferentes e a árvore precisa dizer qual é qual.',
   },
   {
+    Icone: GiftIcon,
     titulo: 'Os aniversários do mês, sem você lembrar',
     texto:
       'Todo mundo que você cadastrou vira um calendário: quem faz aniversário este mês e quem vem em seguida.',
@@ -37,7 +42,7 @@ export default function LandingPage() {
   return (
     <div className="landing">
       <header className="landing-top">
-        <span className="landing-mark">kindred</span>
+        <span className="landing-mark"><Brand size={30} /></span>
         <nav className="landing-top-actions">
           <Link className="landing-btn landing-btn-ghost" to="/login">
             Entrar
@@ -50,7 +55,8 @@ export default function LandingPage() {
 
       <main className="landing-main">
         <section className="landing-hero">
-          <div>
+          <div className="landing-copy">
+            <span className="landing-eyebrow">Árvore genealógica · parentesco · aniversários</span>
             {/* O título nomeia as duas coisas que o app entrega: a árvore
                 desenhada e o aniversário que ninguém precisa lembrar sozinho. */}
             <h1>
@@ -81,8 +87,11 @@ export default function LandingPage() {
         </section>
 
         <section className="landing-grid">
-          {DESTAQUES.map(({ titulo, texto }) => (
-            <article key={titulo} className="card">
+          {DESTAQUES.map(({ Icone, titulo, texto }) => (
+            <article key={titulo} className="card landing-feature">
+              <span className="landing-feature-icon" aria-hidden="true">
+                <Icone size={22} />
+              </span>
               <div className="card-body">
                 <h3>{titulo}</h3>
                 <p>{texto}</p>

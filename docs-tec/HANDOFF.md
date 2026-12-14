@@ -1,8 +1,17 @@
 # HANDOFF — estado atual
 
-_Atualizado em 08/08/2026._
+_Atualizado em 14/12/2026._
 
-## Última mudança — o app logado passou a caber no celular (08/08/2026)
+## Última mudança — rodada de acabamento visual, pensada no celular (14/12/2026)
+
+Paleta de neutros quentes com o índigo de sempre, **Inter** auto-hospedada, sombras e raios em escala,
+marca desenhada (`Brand.tsx`) e ícones num arquivo só (`icons.tsx`) — ver ADR-030. No celular a
+navegação passou para **abas embaixo**; a gaveta ficou para conta, tema e sair. O formulário de pessoa
+virou **cartões por assunto** com o Salvar fixo; entrar, criar conta e o primeiro cadastro ganharam
+moldura própria (`AuthShell`). A lista de pessoas ganhou avatar com a cor do sexo (a mesma da árvore),
+grau em destaque e o "Você" como selo. Funcionalidade nenhuma mudou.
+
+## Mudança anterior — o app logado passou a caber no celular (08/08/2026)
 
 Fora da aterrissagem, o kindred não tinha **uma** media query: barra lateral de 220px fixa, conteúdo
 espremido numa faixa de ~150px em 375px, e `overflow: hidden` no layout impedindo até rolar de lado

@@ -1147,3 +1147,44 @@ aberto, formulário, locais, configurações), com o desktop conferido depois pa
 regrediu, e `document.documentElement.scrollWidth` medido igual à viewport em cada uma — a página não
 rola de lado em nenhuma. Mais 3 testes no calendário (a agenda, o mês vazio, o cabeçalho abreviado),
 com os 225 do web e os 84 da API verdes.
+
+## ADR-030 — Direção visual: neutros quentes, Inter, um cartão por assunto e abas no celular
+
+**Contexto.** O ADR-029 fez o app caber no celular, mas o desenho continuava o de um painel
+administrativo genérico: cinza-azulado do Tailwind, letra do sistema (cada aparelho com uma), "Kindred"
+escrito em texto puro em cada canto, formulário de pessoa como uma coluna só de quinze campos, telas de
+entrar e criar conta coladas no topo sem marca, e no celular toda troca de tela passando pela gaveta.
+O pedido foi uma rodada grande de acabamento: limpo, agradável, pensado primeiro para o celular.
+
+**Decisão.**
+
+- **Tokens, não componentes novos.** A paleta continua inteira no `index.css` (ADR-015) e ganhou
+  escala de raio (`--radius-*`), sombras em duas camadas (`--shadow-card`, `--shadow-hover`,
+  `--shadow-panel`, `--shadow-pop`) e uns poucos tokens novos (`--surface-sunken`, `--border-strong`,
+  `--page-glow`, `--avatar-male/female`, `--brand-mark-*`). Os neutros ficaram levemente quentes; o
+  índigo da marca continua o único sotaque forte. Os tokens da árvore mudaram pouco — o desenho dela é
+  decisão dos ADRs 020–026 e não entrou nesta rodada.
+- **Inter auto-hospedada** (`@fontsource-variable/inter`, importada no `main.tsx`). Vem do mesmo
+  domínio, então o CSP, que só aceita a própria origem, não precisou mudar; sem ela cada sistema mostrava uma
+  letra, e a diferença entre o Windows e o iPhone era maior que qualquer ajuste de espaçamento.
+- **Ícones e marca num lugar só:** `components/icons.tsx` (traço único, `currentColor`) e
+  `components/Brand.tsx` (o desenho do favicon + o nome). O lápis e a lixeira existiam em duas cópias;
+  os ícones da barra lateral não podiam ser reaproveitados.
+- **No celular, abas embaixo** (`.app-tabbar`), lendo o mesmo `NAV_ITEMS` da barra lateral (`nav.ts`).
+  Trocar de tela é o gesto mais comum, e a gaveta pedia dois toques e cobria a tela. A gaveta
+  continua, para o que é de conta: quem está logado, tema, sair. As abas ficam **no fluxo** do layout,
+  depois do `<main>`, e não `position: fixed`: a árvore preenche o `.app-main` com `inset: 0`, e uma
+  barra sobreposta esconderia os controles dela.
+- **Formulário de pessoa em cartões por assunto** (Quem é, Datas, Família, Foto e notas), com campos
+  curtos lado a lado em tela larga e o **Salvar fixo embaixo** — corrigir uma data no topo não exige
+  mais descer o formulário inteiro.
+- **Telas de entrada numa moldura própria** (`AuthShell`): cartão centralizado, marca em cima levando
+  à aterrissagem.
+
+**Consequências.** Nenhuma regra de negócio mudou e nenhum teste precisou ser reescrito: os seletores
+dos testes são rótulos e papéis, e a classe `.card` dos itens de lista foi mantida de propósito
+(os testes de lista e locais acham o item por ela). O que antes era `style={{…}}` nas telas virou
+classe; o que sobrou inline é o desenho da árvore, que já era assim (ADR-015).
+
+**Verificado** no navegador em 360, 375, 768, 1024 e 1280px, claro e escuro, tela a tela, com a base
+anonimizada do `packages/db/fixtures`; em nenhuma largura a página rola de lado.

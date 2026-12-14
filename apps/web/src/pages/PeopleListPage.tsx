@@ -16,6 +16,14 @@ import {
   type PeopleListQuery,
 } from './people-list-query';
 import { RELATIONSHIP_LABELS, SEX_LABELS } from '../labels';
+import {
+  EditIcon,
+  LocationIcon,
+  PeopleIcon,
+  PlusIcon,
+  SearchIcon,
+  TrashIcon,
+} from '../components/icons';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -82,27 +90,36 @@ export default function PeopleListPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Pessoas</h1>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button className="btn-primary" onClick={() => navigate('/people/new')}>
-            Adicionar pessoa
-          </button>
+        <div className="page-heading">
+          <h1>Pessoas</h1>
+          <p className="page-subtitle">
+            Todo mundo que você cadastrou, com o parentesco já calculado.
+          </p>
         </div>
+        <button className="btn-primary btn-with-icon" onClick={() => navigate('/people/new')}>
+          <PlusIcon size={18} />
+          Adicionar pessoa
+        </button>
       </div>
 
-      <div className="form-card" style={{ marginBottom: '1rem' }}>
+      <div className="toolbar-card">
         <div className="list-toolbar">
-          <div className="form-group" style={{ marginBottom: 0, maxWidth: 320, width: '100%' }}>
+          <div className="form-group list-search">
             <label htmlFor="busca">Busca</label>
-            <input
-              id="busca"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder='Ex: Maria, Avó, Primo'
-            />
+            <div className="input-with-icon">
+              <SearchIcon size={18} />
+              <input
+                id="busca"
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder='Ex: Maria, Avó, Primo'
+                autoComplete="off"
+              />
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'end', gap: '0.75rem' }}>
-            <div className="form-group" style={{ marginBottom: 0, minWidth: 170 }}>
+          <div className="list-sort">
+            <div className="form-group">
               <label htmlFor="ordenar-por">Ordenar por</label>
               <select
                 id="ordenar-por"
@@ -116,7 +133,7 @@ export default function PeopleListPage() {
                 <option value="age">Idade</option>
               </select>
             </div>
-            <div className="form-group" style={{ marginBottom: 0, minWidth: 140 }}>
+            <div className="form-group">
               <label htmlFor="direcao">Direção</label>
               <select
                 id="direcao"
@@ -140,98 +157,110 @@ export default function PeopleListPage() {
 
       {!loading && people.length === 0 && (
         <div className="empty-state">
+          <span className="empty-state-icon"><PeopleIcon size={28} /></span>
           <p>{query.search ? 'Nenhuma pessoa encontrada para esta busca.' : 'Nenhuma pessoa cadastrada ainda.'}</p>
         </div>
       )}
 
-      {people.map((person) => (
-        (() => {
-          const isDead = Boolean(person.deceased || person.deathDate);
-          const ageNow = ageOf(person.birthDate, undefined);
-          const ageAtDeath = ageOf(person.birthDate, person.deathDate);
-          const yearsSinceDeath = getYearsSinceDate(person.deathDate);
-          const ageLabel = isDead ? ageAtDeath : ageNow;
-          const foto = photoUrl(person);
+      <div className={`person-list${loading ? ' is-loading' : ''}`}>
+      {people.map((person) => {
+        const isDead = Boolean(person.deceased || person.deathDate);
+        const ageNow = ageOf(person.birthDate, undefined);
+        const ageAtDeath = ageOf(person.birthDate, person.deathDate);
+        const yearsSinceDeath = getYearsSinceDate(person.deathDate);
+        const ageLabel = isDead ? ageAtDeath : ageNow;
+        const foto = photoUrl(person);
+        const parents = [person.father?.name, person.mother?.name].filter(Boolean).join(' e ');
 
-          return (
-        <div className="card" key={person.id}>
-          <div className="avatar">
-            {foto
-              ? <img src={foto} alt={person.name} />
-              : person.name.charAt(0).toUpperCase()}
-          </div>
-          <div className="card-body">
-            <h3>
-              {person.name}
-              {isDead && <span className="person-dagger">†</span>}
-              {ageLabel !== null && (
-                <span className="person-age">
-                  {/* O `~` avisa que a data é parcial e a conta pode errar por um ano. */}
-                  - {ageLabel.approximate ? '~' : ''}{ageLabel.years}{isDead ? '' : ' anos'}
+        return (
+          <article
+            className={`card person-card${person.isCentralUser ? ' is-central' : ''}${isDead ? ' is-deceased' : ''}`}
+            key={person.id}
+          >
+            <div className={`avatar avatar-${(person.sex ?? 'unknown').toLowerCase()}`}>
+              {foto
+                ? <img src={foto} alt={person.name} />
+                : person.name.charAt(0).toUpperCase()}
+            </div>
+            <div className="card-body">
+              <h3 className="person-title">
+                <span className="person-name">{person.name}</span>
+                {isDead && <span className="person-dagger" title="Falecido">†</span>}
+                {ageLabel !== null && (
+                  <span className="person-age">
+                    {/* O `~` avisa que a data é parcial e a conta pode errar por um ano. */}
+                    {ageLabel.approximate ? '~' : ''}{ageLabel.years} anos
+                  </span>
+                )}
+                {person.isCentralUser && <span className="person-you">Você</span>}
+              </h3>
+              <div className="person-tags">
+                <span className={`badge badge-${person.relationshipType}`}>
+                  {RELATIONSHIP_LABELS[person.relationshipType]}
                 </span>
-              )}
-              {person.isCentralUser && <span className="person-you">(você)</span>}
-            </h3>
-            {isDead && yearsSinceDeath !== null && (
-              <p className="person-sub" style={{ marginTop: '0.15rem', fontSize: '0.78rem' }}>
-                Falecido há {yearsSinceDeath} ano{yearsSinceDeath === 1 ? '' : 's'}.
+                {person.kinshipDegree && !person.isCentralUser && (
+                  <span className="kinship-pill">{person.kinshipDegree}</span>
+                )}
+              </div>
+              <p className="person-facts">
+                {person.sex && (
+                  <span className="person-meta">{SEX_LABELS[person.sex]}</span>
+                )}
+                {person.birthDate && (
+                  <span className="person-meta">Nasc. {formatPartialDate(person.birthDate)}</span>
+                )}
+                {person.deathDate && (
+                  <span className="person-meta is-faint">† {formatPartialDate(person.deathDate)}</span>
+                )}
+                {person.deceased && !person.deathDate && (
+                  <span className="person-meta is-faint">† Falecido</span>
+                )}
+                {isDead && yearsSinceDeath !== null && (
+                  <span className="person-meta is-faint">
+                    há {yearsSinceDeath} ano{yearsSinceDeath === 1 ? '' : 's'}
+                  </span>
+                )}
+                {person.location && (
+                  <span className="person-meta">
+                    <LocationIcon size={13} />
+                    {person.location.name}
+                  </span>
+                )}
               </p>
-            )}
-            <p>
-              <span className={`badge badge-${person.relationshipType}`}>
-                {RELATIONSHIP_LABELS[person.relationshipType]}
-              </span>
-              {person.kinshipDegree && !person.isCentralUser && (
-                <span className="person-meta">· {person.kinshipDegree}</span>
+              {parents && (
+                <p className="person-sub">
+                  <span className="person-sub-label">Filho(a) de</span> {parents}
+                </p>
               )}
-              {person.sex && (
-                <span className="person-meta">· {SEX_LABELS[person.sex]}</span>
-              )}
-              {person.birthDate && (
-                <span className="person-meta">· {formatPartialDate(person.birthDate)}</span>
-              )}
-              {person.deathDate && (
-                <span className="person-meta is-faint">· † {formatPartialDate(person.deathDate)}</span>
-              )}
-              {person.deceased && !person.deathDate && (
-                <span className="person-meta is-faint">· † Falecido</span>
-              )}
-            </p>
-            {person.location && (
-              <p className="person-sub">{person.location.name}</p>
-            )}
-            {(person.father || person.mother) && (
-              <p className="person-sub">
-                {[person.father?.name, person.mother?.name].filter(Boolean).join(' · ')}
-              </p>
-            )}
-          </div>
-          <div className="card-actions">
-            <button className="btn-icon" title="Editar" onClick={() => navigate(`/people/${person.id}/edit`)}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-              </svg>
-            </button>
-            {!person.isCentralUser && (
-              <button className="btn-icon danger" title="Remover" onClick={() => handleRemove(person.id, person.name)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="3 6 5 6 21 6"/>
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                  <path d="M10 11v6M14 11v6"/>
-                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                </svg>
+            </div>
+            <div className="card-actions">
+              <button
+                className="btn-icon"
+                title="Editar"
+                aria-label={`Editar ${person.name}`}
+                onClick={() => navigate(`/people/${person.id}/edit`)}
+              >
+                <EditIcon size={18} />
               </button>
-            )}
-          </div>
-        </div>
-          );
-        })()
-      ))}
+              {!person.isCentralUser && (
+                <button
+                  className="btn-icon danger"
+                  title="Remover"
+                  aria-label={`Remover ${person.name}`}
+                  onClick={() => handleRemove(person.id, person.name)}
+                >
+                  <TrashIcon size={18} />
+                </button>
+              )}
+            </div>
+          </article>
+        );
+      })}
+      </div>
 
       {!loading && total > 0 && (
         <div className="pagination">
-          <span>{total} pessoa(s) encontrada(s)</span>
+          <span className="pagination-total">{total} pessoa(s) encontrada(s)</span>
           <div className="pagination-controls">
             <button
               className="btn-ghost"
@@ -240,7 +269,7 @@ export default function PeopleListPage() {
             >
               ← Anterior
             </button>
-            <span>Página {page} de {totalPages}</span>
+            <span className="pagination-page">Página {page} de {totalPages}</span>
             <button
               className="btn-ghost"
               onClick={() => go({ page: Math.min(totalPages, page + 1) })}

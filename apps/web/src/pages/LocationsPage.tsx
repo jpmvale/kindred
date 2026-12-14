@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLoaderData, useNavigate, useRevalidator } from 'react-router-dom';
 import { locationsApi } from '../api/locations';
 import type { Location } from '@kindred/types';
+import { EditIcon, LocationIcon, PlusIcon, TrashIcon } from '../components/icons';
 
 export default function LocationsPage() {
   const locations = useLoaderData() as Location[];
@@ -48,15 +49,20 @@ export default function LocationsPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>Locais de convívio</h1>
+        <div className="page-heading">
+          <h1>Locais de convívio</h1>
+          <p className="page-subtitle">
+            Onde cada pessoa entra na sua vida — cidade, escola, trabalho, vizinhança.
+          </p>
+        </div>
         <button className="btn-ghost" onClick={() => navigate('/people')}>
           ← Pessoas
         </button>
       </div>
 
-      <div className="form-card" style={{ marginBottom: '1.5rem' }}>
+      <div className="toolbar-card">
         <form onSubmit={handleAdd} className="inline-add-form">
-          <div className="form-group" style={{ flex: '1 1 12rem', marginBottom: 0 }}>
+          <div className="form-group">
             <label htmlFor="novo-local">Novo local</label>
             <input
               id="novo-local"
@@ -65,7 +71,8 @@ export default function LocationsPage() {
               placeholder="ex: Faculdade USP, Vizinhança, Trabalho..."
             />
           </div>
-          <button type="submit" className="btn-primary" disabled={adding || !newName.trim()}>
+          <button type="submit" className="btn-primary btn-with-icon" disabled={adding || !newName.trim()}>
+            <PlusIcon size={18} />
             Adicionar
           </button>
         </form>
@@ -75,23 +82,28 @@ export default function LocationsPage() {
 
       {!loading && locations.length === 0 && (
         <div className="empty-state">
+          <span className="empty-state-icon"><LocationIcon size={28} /></span>
           <p>Nenhum local cadastrado ainda.</p>
         </div>
       )}
 
+      <div className="location-list">
       {locations.map((loc) => (
-        <div className="card" key={loc.id}>
+        <div className={`card location-card${editingId === loc.id ? ' is-editing' : ''}`} key={loc.id}>
+          <span className="location-icon" aria-hidden="true">
+            <LocationIcon size={18} />
+          </span>
           <div className="card-body">
             {editingId === loc.id ? (
               <input
                 autoFocus
+                aria-label="Nome do local"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSaveEdit(loc.id);
                   if (e.key === 'Escape') setEditingId(null);
                 }}
-                style={{ borderColor: 'var(--ring)' }}
               />
             ) : (
               <h3>{loc.name}</h3>
@@ -105,25 +117,18 @@ export default function LocationsPage() {
               </>
             ) : (
               <>
-                <button className="btn-icon" title="Editar" onClick={() => startEdit(loc)}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                  </svg>
+                <button className="btn-icon" title="Editar" aria-label={`Editar ${loc.name}`} onClick={() => startEdit(loc)}>
+                  <EditIcon size={18} />
                 </button>
-                <button className="btn-icon danger" title="Remover" onClick={() => handleRemove(loc.id, loc.name)}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6"/>
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                    <path d="M10 11v6M14 11v6"/>
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                  </svg>
+                <button className="btn-icon danger" title="Remover" aria-label={`Remover ${loc.name}`} onClick={() => handleRemove(loc.id, loc.name)}>
+                  <TrashIcon size={18} />
                 </button>
               </>
             )}
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }

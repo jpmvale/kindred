@@ -359,16 +359,22 @@ export default function PersonFormPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <h1>{isEdit ? 'Editar pessoa' : 'Nova pessoa'}</h1>
+        <div className="page-heading">
+          <button type="button" className="back-link" onClick={() => navigate('/people')}>
+            ← Pessoas
+          </button>
+          <h1>{isEdit ? (person?.name ?? 'Editar pessoa') : 'Nova pessoa'}</h1>
+          {isEdit && <p className="page-subtitle">Editar pessoa</p>}
+        </div>
         {person?.isCentralUser && (
           <span className="badge badge-FAMILY">Pessoa central</span>
         )}
       </div>
 
       {isEdit && person && !person.isCentralUser && (
-        <div className="form-card" style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <span className="text-muted" style={{ fontSize: '0.85rem' }}>
+        <div className="callout">
+          <div className="callout-row">
+            <span className="callout-text">
               O parentesco de todo mundo é calculado em relação à pessoa central.
               Passar o posto para {person.name} recalcula a lista e a árvore inteiras.
             </span>
@@ -382,15 +388,19 @@ export default function PersonFormPage() {
             </button>
           </div>
           {centralError && (
-            <p className="field-error" style={{ margin: '0.5rem 0 0' }}>
+            <p className="field-error callout-error">
               {centralError}
             </p>
           )}
         </div>
       )}
 
-      <div className="form-card">
-        <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="person-form">
+        <section className="form-section">
+          <header className="form-section-header">
+            <h2>Quem é</h2>
+            <p>Nome, vínculo e onde essa pessoa entra na sua vida.</p>
+          </header>
           <div className="form-group">
             <label htmlFor="pessoa-nome">Nome *</label>
             <input
@@ -401,76 +411,35 @@ export default function PersonFormPage() {
               placeholder="Nome completo"
             />
           </div>
-
-          <div className="form-group">
-            <label htmlFor="pessoa-sexo">Sexo</label>
-            <select
-              id="pessoa-sexo"
-              value={form.sex ?? ''}
-              onChange={(e) => set('sex', (e.target.value || null) as Sex | null)}
-            >
-              <option value="">Não informado</option>
-              <option value="MALE">Masculino</option>
-              <option value="FEMALE">Feminino</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="pessoa-nascimento">Data de nascimento</label>
-            <PartialDateInput
-              id="pessoa-nascimento"
-              label="nascimento"
-              value={form.birthDate}
-              onChange={(value) => set('birthDate', value ?? '')}
-            />
-            <span className="field-hint">
-              Dia, mês e ano são independentes: sabendo só o ano, preencha só o ano (RN-027).
-            </span>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="pessoa-falecimento">Data de falecimento</label>
-            <PartialDateInput
-              id="pessoa-falecimento"
-              label="falecimento"
-              value={form.deathDate}
-              onChange={(value) => set('deathDate', value ?? '')}
-            />
-          </div>
-
-          <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <input
-                type="checkbox"
-                checked={Boolean(form.deceased) || Boolean(form.deathDate)}
-                disabled={Boolean(form.deathDate)}
-                onChange={(e) => set('deceased', e.target.checked)}
-              />
-              Falecido
-            </label>
-            {form.deathDate && (
+          <div className="form-grid">
+            <div className="form-group">
+              <label htmlFor="pessoa-sexo">Sexo</label>
+              <select
+                id="pessoa-sexo"
+                value={form.sex ?? ''}
+                onChange={(e) => set('sex', (e.target.value || null) as Sex | null)}
+              >
+                <option value="">Não informado</option>
+                <option value="MALE">Masculino</option>
+                <option value="FEMALE">Feminino</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="pessoa-relacionamento">Tipo de relacionamento *</label>
+              <select
+                id="pessoa-relacionamento"
+                value={form.relationshipType}
+                onChange={(e) => set('relationshipType', e.target.value as RelationshipType)}
+              >
+                {RELATIONSHIP_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
               <span className="field-hint">
-                Marcado automaticamente porque a data de falecimento está preenchida.
+                Cônjuge não é um tipo daqui: registre a união logo abaixo.
               </span>
-            )}
+            </div>
           </div>
-
-          <div className="form-group">
-            <label htmlFor="pessoa-relacionamento">Tipo de relacionamento *</label>
-            <select
-              id="pessoa-relacionamento"
-              value={form.relationshipType}
-              onChange={(e) => set('relationshipType', e.target.value as RelationshipType)}
-            >
-              {RELATIONSHIP_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-            <span className="field-hint">
-              Cônjuge não é um tipo daqui: registre a união logo abaixo.
-            </span>
-          </div>
-
           <div className="form-group">
             <label htmlFor="pessoa-local">Local de convívio</label>
             <Combobox
@@ -488,34 +457,88 @@ export default function PersonFormPage() {
               </span>
             )}
           </div>
+        </section>
 
-          <fieldset>
-            <legend>Filiação</legend>
-
-            <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-              <label htmlFor="pessoa-pai">Pai</label>
-              <ParentPicker
-                id="pessoa-pai"
-                label="Pai"
-                role="father"
-                people={selectablePeople}
-                childBirthDate={form.birthDate}
-                value={form.fatherId ?? null}
-                onChange={(value) => set('fatherId', value)}
+        <section className="form-section">
+          <header className="form-section-header">
+            <h2>Datas</h2>
+            <p>Só o que você souber — o resto pode ficar em branco.</p>
+          </header>
+          <div className="form-grid">
+            <div className="form-group">
+              <label htmlFor="pessoa-nascimento">Data de nascimento</label>
+              <PartialDateInput
+                id="pessoa-nascimento"
+                label="nascimento"
+                value={form.birthDate}
+                onChange={(value) => set('birthDate', value ?? '')}
+              />
+              <span className="field-hint">
+                Dia, mês e ano são independentes: sabendo só o ano, preencha só o ano (RN-027).
+              </span>
+            </div>
+            <div className="form-group">
+              <label htmlFor="pessoa-falecimento">Data de falecimento</label>
+              <PartialDateInput
+                id="pessoa-falecimento"
+                label="falecimento"
+                value={form.deathDate}
+                onChange={(value) => set('deathDate', value ?? '')}
               />
             </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label htmlFor="pessoa-mae">Mãe</label>
-              <ParentPicker
-                id="pessoa-mae"
-                label="Mãe"
-                role="mother"
-                people={selectablePeople}
-                childBirthDate={form.birthDate}
-                value={form.motherId ?? null}
-                onChange={(value) => set('motherId', value)}
+          </div>
+          <div className="form-group">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={Boolean(form.deceased) || Boolean(form.deathDate)}
+                disabled={Boolean(form.deathDate)}
+                onChange={(e) => set('deceased', e.target.checked)}
               />
+              Falecido
+            </label>
+            {form.deathDate && (
+              <span className="field-hint">
+                Marcado automaticamente porque a data de falecimento está preenchida.
+              </span>
+            )}
+          </div>
+        </section>
+
+        <section className="form-section">
+          <header className="form-section-header">
+            <h2>Família</h2>
+            <p>Pai e mãe bastam para o kindred deduzir o resto do parentesco.</p>
+          </header>
+          <fieldset>
+            <legend>Filiação</legend>
+            <div className="form-grid">
+
+              <div className="form-group">
+                <label htmlFor="pessoa-pai">Pai</label>
+                <ParentPicker
+                  id="pessoa-pai"
+                  label="Pai"
+                  role="father"
+                  people={selectablePeople}
+                  childBirthDate={form.birthDate}
+                  value={form.fatherId ?? null}
+                  onChange={(value) => set('fatherId', value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="pessoa-mae">Mãe</label>
+                <ParentPicker
+                  id="pessoa-mae"
+                  label="Mãe"
+                  role="mother"
+                  people={selectablePeople}
+                  childBirthDate={form.birthDate}
+                  value={form.motherId ?? null}
+                  onChange={(value) => set('motherId', value)}
+                />
+              </div>
             </div>
           </fieldset>
 
@@ -524,7 +547,7 @@ export default function PersonFormPage() {
               <legend>Filhos</legend>
 
               {children.length === 0 ? (
-                <p className="text-faint" style={{ fontSize: '0.85rem', margin: 0 }}>
+                <p className="section-empty">
                   Ninguém cadastrado como filho ou filha.
                 </p>
               ) : (
@@ -549,32 +572,28 @@ export default function PersonFormPage() {
 
           <fieldset>
             <legend>Uniões</legend>
+          <fieldset>
+            <legend>Uniões</legend>
 
             {!isEdit ? (
-              <p className="text-muted" style={{ fontSize: '0.85rem', margin: 0 }}>
+              <p className="section-empty">
                 Salve a pessoa primeiro; depois volte aqui para registrar o cônjuge.
               </p>
             ) : (
               <>
                 {unions.length === 0 && (
-                  <p className="text-faint" style={{ fontSize: '0.85rem', marginTop: 0 }}>
+                  <p className="section-empty">
                     Nenhuma união registrada.
                   </p>
                 )}
 
                 {unions.map((union) => (
-                  <div
-                    key={union.id}
-                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}
-                  >
-                    <strong style={{ fontSize: '0.9rem', minWidth: '10rem' }}>
-                      {union.partner.name}
-                    </strong>
+                  <div key={union.id} className="union-row">
+                    <strong className="union-partner">{union.partner.name}</strong>
                     <select
                       value={union.status}
                       disabled={unionBusy}
                       onChange={(e) => handleUnionStatus(union.id, e.target.value as UnionStatus)}
-                      style={{ width: 'auto' }}
                       aria-label={`Situação da união com ${union.partner.name}`}
                     >
                       {UNION_STATUS_OPTIONS.map(([value, label]) => (
@@ -593,8 +612,8 @@ export default function PersonFormPage() {
                   </div>
                 ))}
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                  <div style={{ minWidth: '14rem', flex: '1 1 14rem' }}>
+                <div className="union-add">
+                  <div className="union-add-partner">
                     <Combobox
                       ariaLabel="Cônjuge a adicionar"
                       placeholder="Adicionar cônjuge..."
@@ -612,7 +631,6 @@ export default function PersonFormPage() {
                     value={newStatus}
                     disabled={unionBusy}
                     onChange={(e) => setNewStatus(e.target.value as UnionStatus)}
-                    style={{ width: 'auto' }}
                     aria-label="Situação da nova união"
                   >
                     {UNION_STATUS_OPTIONS.map(([value, label]) => (
@@ -624,7 +642,6 @@ export default function PersonFormPage() {
                     value={newStartDate}
                     disabled={unionBusy}
                     onChange={(e) => setNewStartDate(e.target.value)}
-                    style={{ width: 'auto' }}
                     aria-label="Início da união"
                   />
                   <button
@@ -638,18 +655,24 @@ export default function PersonFormPage() {
                 </div>
 
                 {unionError && (
-                  <p className="field-error" style={{ marginBottom: 0 }}>
+                  <p className="field-error">
                     {unionError}
                   </p>
                 )}
               </>
             )}
           </fieldset>
+          </fieldset>
+        </section>
 
+        <section className="form-section">
+          <header className="form-section-header">
+            <h2>Foto e notas</h2>
+          </header>
           <div className="form-group">
             <label htmlFor="pessoa-foto">Foto de perfil</label>
             <div className="photo-field">
-              <div className="avatar" style={{ width: 64, height: 64, fontSize: '1.25rem' }}>
+              <div className="avatar avatar-lg">
                 {photoPreview
                   ? <img src={photoPreview} alt={`Foto de ${form.name || 'perfil'}`} />
                   : (form.name.charAt(0).toUpperCase() || '?')}
@@ -662,7 +685,7 @@ export default function PersonFormPage() {
                   disabled={photoBusy}
                   onChange={handlePickPhoto}
                 />
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div className="photo-field-hint">
                   <span className="field-hint">
                     JPEG, PNG ou WebP, até 2 MB. A imagem é reduzida antes de subir.
                   </span>
@@ -680,12 +703,11 @@ export default function PersonFormPage() {
               </div>
             </div>
             {photoError && (
-              <p className="field-error" style={{ marginBottom: 0 }}>
+              <p className="field-error">
                 {photoError}
               </p>
             )}
           </div>
-
           <div className="form-group">
             <label htmlFor="pessoa-notas">Notas</label>
             <textarea
@@ -700,17 +722,17 @@ export default function PersonFormPage() {
               {(form.notes?.length ?? 0)} de {NOTES_MAX_LENGTH} caracteres.
             </span>
           </div>
+        </section>
 
-          <div className="form-actions">
+        <div className="form-actions form-actions-sticky">
             <button type="submit" className="btn-primary" disabled={submitting}>
               {submitting ? 'Salvando...' : isEdit ? 'Salvar' : 'Criar'}
             </button>
             <button type="button" className="btn-ghost" onClick={() => navigate('/people')}>
               Cancelar
             </button>
-          </div>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
   );
 }

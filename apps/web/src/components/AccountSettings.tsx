@@ -69,7 +69,7 @@ export default function AccountSettings({ user }: { user: AuthUser }) {
         Trocar a senha derruba as outras sessões desta conta: quem estiver logado
         em outro dispositivo entra de novo.
       </p>
-      <div className="form-card" style={{ maxWidth: 420 }}>
+      <div className="form-card settings-account">
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="conta-nome">Nome</label>
@@ -121,12 +121,12 @@ export default function AccountSettings({ user }: { user: AuthUser }) {
             />
           </div>
           {error && (
-            <p className="field-error" style={{ marginBottom: 0 }}>
+            <p className="field-error">
               {error}
             </p>
           )}
           {success && (
-            <p style={{ color: 'var(--primary)', marginBottom: 0 }}>{success}</p>
+            <p className="success-text">{success}</p>
           )}
           <div className="form-actions">
             <button type="submit" className="btn-primary" disabled={submitting}>

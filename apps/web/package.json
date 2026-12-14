@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",
+    "@fontsource-variable/inter": "^5.3.2",
     "@kindred/types": "workspace:*",
     "axios": "^1.15.2",
     "react": "^19.2.5",

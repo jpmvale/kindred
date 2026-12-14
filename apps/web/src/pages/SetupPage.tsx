@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AuthShell from '../components/AuthShell';
 import { peopleApi } from '../api/people';
 import { ACCEPTED_PHOTO_TYPES, fileToPhotoUpload } from '../photo';
 import type { PhotoUploadData, Sex } from '@kindred/types';
@@ -58,78 +59,76 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 480 }}>
-      <div className="page-header">
-        <h1>Bem-vindo ao Kindred</h1>
-      </div>
-      <p className="text-muted" style={{ marginBottom: '1.5rem' }}>
-        Para começar, cadastre a <strong>pessoa central</strong> — geralmente você mesmo.
-        O grau de parentesco de todos os outros será calculado em relação a ela.
-      </p>
-      <div className="form-card">
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="setup-nome">Nome *</label>
-            <input
-              id="setup-nome"
-              required
-              value={form.name}
-              onChange={(e) => set('name', e.target.value)}
-              placeholder="Seu nome completo"
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="setup-sexo">Sexo</label>
-            <select
-              id="setup-sexo"
-              value={form.sex}
-              onChange={(e) => set('sex', e.target.value)}
-            >
-              <option value="">Não informado</option>
-              <option value="MALE">Masculino</option>
-              <option value="FEMALE">Feminino</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label htmlFor="setup-nascimento">Data de nascimento</label>
-            <PartialDateInput
-              id="setup-nascimento"
-              label="nascimento"
-              value={form.birthDate}
-              onChange={(value) => set('birthDate', value ?? '')}
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="setup-foto">Foto de perfil</label>
-            <div className="photo-field">
-              <div className="avatar" style={{ width: 64, height: 64, fontSize: '1.25rem' }}>
-                {photoPreview
-                  ? <img src={photoPreview} alt="Sua foto" />
-                  : (form.name.charAt(0).toUpperCase() || '?')}
-              </div>
-              <input
-                id="setup-foto"
-                type="file"
-                accept={ACCEPTED_PHOTO_TYPES.join(',')}
-                onChange={handlePickPhoto}
-              />
+    <AuthShell
+      wide
+      title="Bem-vindo ao Kindred"
+      subtitle={
+        <>
+          Para começar, cadastre a <strong>pessoa central</strong> — geralmente você mesmo. O grau
+          de parentesco de todos os outros será calculado em relação a ela.
+        </>
+      }
+      footer={<>Já tem um backup? <Link to="/settings">Restaurar em vez de cadastrar</Link></>}
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="setup-nome">Nome *</label>
+          <input
+            id="setup-nome"
+            required
+            value={form.name}
+            onChange={(e) => set('name', e.target.value)}
+            placeholder="Seu nome completo"
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="setup-sexo">Sexo</label>
+          <select
+            id="setup-sexo"
+            value={form.sex}
+            onChange={(e) => set('sex', e.target.value)}
+          >
+            <option value="">Não informado</option>
+            <option value="MALE">Masculino</option>
+            <option value="FEMALE">Feminino</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label htmlFor="setup-nascimento">Data de nascimento</label>
+          <PartialDateInput
+            id="setup-nascimento"
+            label="nascimento"
+            value={form.birthDate}
+            onChange={(value) => set('birthDate', value ?? '')}
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="setup-foto">Foto de perfil</label>
+          <div className="photo-field">
+            <div className="avatar avatar-lg">
+              {photoPreview
+                ? <img src={photoPreview} alt="Sua foto" />
+                : (form.name.charAt(0).toUpperCase() || '?')}
             </div>
-            {photoError && (
-              <p className="field-error" style={{ marginBottom: 0 }}>
-                {photoError}
-              </p>
-            )}
+            <input
+              id="setup-foto"
+              type="file"
+              accept={ACCEPTED_PHOTO_TYPES.join(',')}
+              onChange={handlePickPhoto}
+            />
           </div>
-          <div className="form-actions">
-            <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? 'Salvando...' : 'Começar'}
-            </button>
-          </div>
-        </form>
-      </div>
-      <p className="text-muted" style={{ marginTop: '1rem', textAlign: 'center' }}>
-        Já tem um backup? <Link to="/settings">Restaurar em vez de cadastrar</Link>
-      </p>
-    </div>
+          {photoError && (
+            <p className="field-error">
+              {photoError}
+            </p>
+          )}
+        </div>
+        <div className="form-actions">
+          <button type="submit" className="btn-primary" disabled={submitting}>
+            {submitting ? 'Salvando...' : 'Começar'}
+          </button>
+        </div>
+      </form>
+    </AuthShell>
   );
 }

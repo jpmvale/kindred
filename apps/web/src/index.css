@@ -4,95 +4,130 @@
  *
  * O tema aplicado é sempre `light` ou `dark`, escrito em `data-theme` no <html>: "sistema" é
  * resolvido em JS (`theme.ts`), então não há media query de paleta aqui. A primeira aplicação vem do
- * script inline do `index.html`, antes da pintura.
+ * `public/tema.js`, antes da pintura.
  *
- * O bloco `:root` é a paleta que o kindred sempre teve — cinza claro com sotaque índigo. O bloco
- * escuro é a mesma família de cores à noite: cinza-azulado no lugar do branco, e o índigo um tom
- * mais claro para continuar legível sobre fundo escuro.
+ * Direção visual (ADR-030): neutros levemente quentes no lugar do cinza-azulado, o índigo da marca
+ * como único sotaque forte, cantos mais redondos, sombras em duas camadas (contato + difusa) e a
+ * Inter como letra. A ideia é um caderno de família bem cuidado, não um painel administrativo.
  */
 
 :root {
   color-scheme: light;
 
+  /* Letra e forma */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   /* Superfícies e tinta */
-  --page: #f9fafb;
+  --page: #f6f6f3;
+  --page-glow: radial-gradient(1200px 520px at 10% -10%, rgba(99, 102, 241, 0.10), transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(236, 72, 153, 0.06), transparent 55%);
   --surface: #ffffff;
-  --surface-hover: #f9fafb;
-  --accent: #f3f4f6;
-  --foreground: #1f2937;
-  --heading: #111827;
-  --strong: #374151;
-  --muted: #6b7280;
-  --faint: #9ca3af;
-  --border: #e5e7eb;
-  --divider: #f3f4f6;
+  --surface-raised: #ffffff;
+  --surface-hover: #f7f7f4;
+  --surface-sunken: #f1f1ed;
+  --accent: #f0f0ec;
+  --foreground: #27272a;
+  --heading: #141416;
+  --strong: #3f3f46;
+  --muted: #6b6b73;
+  --faint: #9d9da5;
+  --border: #e7e6e1;
+  --border-strong: #d8d7d1;
+  --divider: #efeeea;
 
   /* Campos */
-  --input-border: #d1d5db;
-  --placeholder: #9ca3af;
-  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  --input-bg: #ffffff;
+  --input-border: #d9d8d2;
+  --input-border-hover: #c4c3bc;
+  --placeholder: #a3a3aa;
+  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239d9da5' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
 
   /* Sotaque */
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
+  --primary: #5b5ef0;
+  --primary-hover: #4a4cd9;
   --primary-foreground: #ffffff;
-  --primary-soft: #eef2ff;
-  --primary-soft-foreground: #4338ca;
+  --primary-soft: #eef0ff;
+  --primary-soft-strong: #e0e4ff;
+  --primary-soft-foreground: #3f3fc4;
+  --primary-gradient: linear-gradient(180deg, #6a6df5 0%, #5558ea 100%);
   --ring: #6366f1;
-  --ring-soft: rgba(99, 102, 241, 0.18);
+  --ring-soft: rgba(99, 102, 241, 0.2);
 
-  /* Perigo */
-  --danger: #ef4444;
-  --danger-hover: #dc2626;
+  --brand-mark-bg: #5b5ef0;
+  --brand-mark-fg: #eef0ff;
+
+  /* Perigo e sucesso */
+  --danger: #e5484d;
+  --danger-hover: #d13a3f;
   --danger-foreground: #ffffff;
-  --danger-soft: #fee2e2;
-  --danger-text: #dc2626;
+  --danger-soft: #fdecec;
+  --danger-border: #f6c9ca;
+  --danger-text: #c9363b;
+  --success-text: #1f7a4d;
+  --success-soft: #e7f6ee;
 
-  --avatar: #e0e7ff;
-  --avatar-foreground: #6366f1;
+  /* Avatares da lista: o mesmo código de cor da árvore, em tom suave. */
+  --avatar: #e9ebff;
+  --avatar-foreground: #4f52d9;
+  --avatar-male: #e3eefe;
+  --avatar-male-fg: #2f6ad9;
+  --avatar-female: #fde8f2;
+  --avatar-female-fg: #c23a7c;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-panel: 0 1px 4px rgba(0, 0, 0, 0.08);
+  --shadow-xs: 0 1px 2px rgba(20, 20, 22, 0.05);
+  --shadow-card: 0 1px 2px rgba(20, 20, 22, 0.04), 0 1px 3px rgba(20, 20, 22, 0.04);
+  --shadow-hover: 0 1px 2px rgba(20, 20, 22, 0.05), 0 8px 24px -6px rgba(20, 20, 22, 0.10);
+  --shadow-panel: 0 1px 2px rgba(20, 20, 22, 0.05), 0 6px 20px -4px rgba(20, 20, 22, 0.10);
+  --shadow-pop: 0 2px 4px rgba(20, 20, 22, 0.04), 0 16px 40px -8px rgba(20, 20, 22, 0.18);
+  --shadow-primary: 0 1px 2px rgba(74, 76, 217, 0.25), 0 4px 12px -2px rgba(91, 94, 240, 0.35);
 
   /* Rótulos sociais */
-  --badge-family-bg: #fef9c3;
-  --badge-family-fg: #854d0e;
-  --badge-friend-bg: #dbeafe;
-  --badge-friend-fg: #1e40af;
-  --badge-acquaintance-bg: #dcfce7;
-  --badge-acquaintance-fg: #166534;
-  --badge-other-bg: #f3f4f6;
-  --badge-other-fg: #4b5563;
+  --badge-family-bg: #fdf3d7;
+  --badge-family-fg: #8a5a0b;
+  --badge-friend-bg: #e3eefe;
+  --badge-friend-fg: #1f4fa8;
+  --badge-acquaintance-bg: #e3f6ea;
+  --badge-acquaintance-fg: #1b6b3e;
+  --badge-other-bg: #efefeb;
+  --badge-other-fg: #52525b;
 
   /*
    * As três datas do calendário (RN-020). A cor separa o que é comemoração do que é lembrança: o
    * aniversário de quem está vivo fica no índigo de sempre, o de quem já se foi perde a saturação, e
    * o falecimento vai para um cinza quente.
    */
-  --cal-birthday-bg: #eef2ff;
-  --cal-birthday-fg: #4338ca;
-  --cal-memorial-bg: #f5f3ff;
-  --cal-memorial-fg: #7c74a8;
-  --cal-death-bg: #f4f2f0;
+  --cal-birthday-bg: #eef0ff;
+  --cal-birthday-fg: #3f3fc4;
+  --cal-memorial-bg: #f3f1fb;
+  --cal-memorial-fg: #6f679e;
+  --cal-death-bg: #f3f1ee;
   --cal-death-fg: #6b6560;
-  --cal-today-border: #818cf8;
+  --cal-today-border: #6366f1;
+  --cal-weekend: #fafaf7;
 
   /* Árvore */
+  --tree-canvas: #f6f6f3;
   --tree-node-bg: #ffffff;
-  --tree-node-bg-hover: #f8fafc;
-  --tree-node-border: #e5e7eb;
-  --tree-dots: #e5e7eb;
-  --tree-handle-border: #d1d5db;
-  --tree-hover: #0f172a;
+  --tree-node-bg-hover: #fafaf8;
+  --tree-node-border: #e4e3de;
+  --tree-dots: #dddcd5;
+  --tree-handle-border: #d1d0ca;
+  --tree-hover: #141416;
   --tree-parent: #2563eb;
   --tree-child: #db2777;
   --tree-partner: #7c3aed;
-  --tree-shadow-node: 0 1px 6px rgba(0, 0, 0, 0.07);
-  --tree-shadow-hover: 0 0 0 4px rgba(15, 23, 42, 0.1), 0 2px 12px rgba(15, 23, 42, 0.16);
-  --tree-shadow-parent: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 2px 10px rgba(37, 99, 235, 0.16);
-  --tree-shadow-child: 0 0 0 4px rgba(219, 39, 119, 0.12), 0 2px 10px rgba(219, 39, 119, 0.16);
-  --tree-shadow-partner: 0 0 0 4px rgba(124, 58, 237, 0.12), 0 2px 10px rgba(124, 58, 237, 0.16);
-  --tree-shadow-central: 0 0 0 4px #e0e7ff, 0 2px 10px rgba(99, 102, 241, 0.15);
+  --tree-shadow-node: 0 1px 2px rgba(20, 20, 22, 0.04), 0 4px 12px -4px rgba(20, 20, 22, 0.10);
+  --tree-shadow-hover: 0 0 0 4px rgba(20, 20, 22, 0.08), 0 8px 20px -6px rgba(20, 20, 22, 0.2);
+  --tree-shadow-parent: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 6px 16px -6px rgba(37, 99, 235, 0.3);
+  --tree-shadow-child: 0 0 0 4px rgba(219, 39, 119, 0.12), 0 6px 16px -6px rgba(219, 39, 119, 0.3);
+  --tree-shadow-partner: 0 0 0 4px rgba(124, 58, 237, 0.12), 0 6px 16px -6px rgba(124, 58, 237, 0.3);
+  --tree-shadow-central: 0 0 0 5px #e4e6ff, 0 8px 20px -6px rgba(91, 94, 240, 0.35);
   --tree-avatar-male: #3b82f6;
   --tree-avatar-female: #ec4899;
   --tree-avatar-unknown: #9ca3af;
@@ -101,7 +136,7 @@
   --tree-btn-parents-bg: #eff6ff;
   --tree-btn-parents-fg: #2563eb;
   --tree-btn-parents-border: #bfdbfe;
-  --tree-btn-side-bg: #eef2ff;
+  --tree-btn-side-bg: #eef0ff;
   --tree-btn-side-fg: #4f46e5;
   --tree-btn-side-border: #c7d2fe;
   --tree-edge-father: #93c5fd;
@@ -119,83 +154,108 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --page: #111318;
-  --surface: #181b21;
-  --surface-hover: #1f232b;
-  --accent: #23272f;
-  --foreground: #d8dce3;
-  --heading: #f2f4f7;
-  --strong: #c2c8d2;
-  --muted: #98a0ad;
-  --faint: #6f7784;
-  --border: #2a2f39;
-  --divider: #23272f;
+  --page: #0f1013;
+  --page-glow: radial-gradient(1200px 520px at 10% -10%, rgba(129, 140, 248, 0.12), transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(244, 114, 182, 0.06), transparent 55%);
+  --surface: #17181c;
+  --surface-raised: #1c1d22;
+  --surface-hover: #1f2026;
+  --surface-sunken: #131417;
+  --accent: #24252b;
+  --foreground: #dcdde2;
+  --heading: #f4f4f6;
+  --strong: #c4c5cc;
+  --muted: #9a9ba5;
+  --faint: #6e6f79;
+  --border: #26272e;
+  --border-strong: #33343c;
+  --divider: #222329;
 
-  --input-border: #3a4150;
-  --placeholder: #6f7784;
-  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f7784' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  --input-bg: #141519;
+  --input-border: #33343c;
+  --input-border-hover: #44454f;
+  --placeholder: #6e6f79;
+  --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236e6f79' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
 
-  --primary: #818cf8;
-  --primary-hover: #a5b4fc;
-  --primary-foreground: #14161b;
-  --primary-soft: #262c42;
-  --primary-soft-foreground: #c7d2fe;
-  --ring: #818cf8;
-  --ring-soft: rgba(129, 140, 248, 0.22);
+  --primary: #8b8ff8;
+  --primary-hover: #a5a8fb;
+  --primary-foreground: #121318;
+  --primary-soft: #23253d;
+  --primary-soft-strong: #2c2f4d;
+  --primary-soft-foreground: #c9cbfd;
+  --primary-gradient: linear-gradient(180deg, #9599f9 0%, #8286f6 100%);
+  --ring: #8b8ff8;
+  --ring-soft: rgba(139, 143, 248, 0.25);
 
-  --danger: #e04b4b;
-  --danger-hover: #c93a3a;
+  --brand-mark-bg: #8b8ff8;
+  --brand-mark-fg: #121318;
+
+  --danger: #e5484d;
+  --danger-hover: #f2555a;
   --danger-foreground: #ffffff;
-  --danger-soft: #3a1d1f;
-  --danger-text: #f87171;
+  --danger-soft: #2f1719;
+  --danger-border: #5a2629;
+  --danger-text: #ff8b8e;
+  --success-text: #6fd7a0;
+  --success-soft: #142a1f;
 
-  --avatar: #2c3150;
-  --avatar-foreground: #a5b4fc;
+  --avatar: #262947;
+  --avatar-foreground: #b5b8fc;
+  --avatar-male: #1b2a44;
+  --avatar-male-fg: #93bbfd;
+  --avatar-female: #3a1c2c;
+  --avatar-female-fg: #f6a6cd;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow-panel: 0 1px 4px rgba(0, 0, 0, 0.45);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.01);
+  --shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px -6px rgba(0, 0, 0, 0.6);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -4px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 44px -8px rgba(0, 0, 0, 0.7);
+  --shadow-primary: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px -2px rgba(139, 143, 248, 0.3);
 
-  --badge-family-bg: #3a3316;
-  --badge-family-fg: #fcd34d;
-  --badge-friend-bg: #1c2b4a;
-  --badge-friend-fg: #93c5fd;
-  --badge-acquaintance-bg: #16321f;
-  --badge-acquaintance-fg: #86efac;
-  --badge-other-bg: #262a32;
-  --badge-other-fg: #c2c8d2;
+  --badge-family-bg: #34290f;
+  --badge-family-fg: #f7cf6b;
+  --badge-friend-bg: #172640;
+  --badge-friend-fg: #93bbfd;
+  --badge-acquaintance-bg: #13301f;
+  --badge-acquaintance-fg: #7fe0a6;
+  --badge-other-bg: #26272d;
+  --badge-other-fg: #c4c5cc;
 
-  --cal-birthday-bg: #262c42;
-  --cal-birthday-fg: #c7d2fe;
-  --cal-memorial-bg: #2c2740;
+  --cal-birthday-bg: #23253d;
+  --cal-birthday-fg: #c9cbfd;
+  --cal-memorial-bg: #2a2638;
   --cal-memorial-fg: #b3a9cf;
-  --cal-death-bg: #2b2825;
+  --cal-death-bg: #2a2724;
   --cal-death-fg: #bdb5aa;
-  --cal-today-border: #818cf8;
+  --cal-today-border: #8b8ff8;
+  --cal-weekend: #141518;
 
-  --tree-node-bg: #1e222a;
-  --tree-node-bg-hover: #262b34;
-  --tree-node-border: #2f3540;
-  --tree-dots: #2a2f39;
-  --tree-handle-border: #3a4150;
-  --tree-hover: #e2e8f0;
+  --tree-canvas: #0f1013;
+  --tree-node-bg: #1c1d22;
+  --tree-node-bg-hover: #23242a;
+  --tree-node-border: #2d2e36;
+  --tree-dots: #2a2b32;
+  --tree-handle-border: #3a3b44;
+  --tree-hover: #e8e8ec;
   --tree-parent: #60a5fa;
   --tree-child: #f472b6;
   --tree-partner: #a78bfa;
-  --tree-shadow-node: 0 1px 6px rgba(0, 0, 0, 0.45);
-  --tree-shadow-hover: 0 0 0 4px rgba(226, 232, 240, 0.14), 0 2px 12px rgba(0, 0, 0, 0.5);
-  --tree-shadow-parent: 0 0 0 4px rgba(96, 165, 250, 0.18), 0 2px 10px rgba(0, 0, 0, 0.45);
-  --tree-shadow-child: 0 0 0 4px rgba(244, 114, 182, 0.18), 0 2px 10px rgba(0, 0, 0, 0.45);
-  --tree-shadow-partner: 0 0 0 4px rgba(167, 139, 250, 0.18), 0 2px 10px rgba(0, 0, 0, 0.45);
-  --tree-shadow-central: 0 0 0 4px #2c3150, 0 2px 10px rgba(0, 0, 0, 0.45);
+  --tree-shadow-node: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --tree-shadow-hover: 0 0 0 4px rgba(232, 232, 236, 0.12), 0 8px 20px -6px rgba(0, 0, 0, 0.7);
+  --tree-shadow-parent: 0 0 0 4px rgba(96, 165, 250, 0.18), 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --tree-shadow-child: 0 0 0 4px rgba(244, 114, 182, 0.18), 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --tree-shadow-partner: 0 0 0 4px rgba(167, 139, 250, 0.18), 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --tree-shadow-central: 0 0 0 5px #2a2d4c, 0 8px 20px -6px rgba(0, 0, 0, 0.6);
   --tree-avatar-male: #3b6fd4;
   --tree-avatar-female: #d1467f;
   --tree-avatar-unknown: #5b6472;
-  --tree-btn-parents-bg: #1e2a3f;
+  --tree-btn-parents-bg: #1b2840;
   --tree-btn-parents-fg: #93c5fd;
   --tree-btn-parents-border: #2e4059;
-  --tree-btn-side-bg: #262c42;
-  --tree-btn-side-fg: #c7d2fe;
-  --tree-btn-side-border: #3a4160;
+  --tree-btn-side-bg: #23253d;
+  --tree-btn-side-fg: #c9cbfd;
+  --tree-btn-side-border: #3a3d60;
   --tree-edge-father: #3f6ea8;
   --tree-edge-father-on: #93c5fd;
   --tree-edge-mother: #a4577f;
@@ -204,9 +264,11 @@
   --tree-edge-union-on: #c4b5fd;
   --tree-edge-ended: #454b57;
   --tree-edge-ended-on: #98a0ad;
-  --tree-familygroup-bg: rgba(129, 140, 248, 0.07);
-  --tree-familygroup-border: rgba(129, 140, 248, 0.2);
+  --tree-familygroup-bg: rgba(139, 143, 248, 0.07);
+  --tree-familygroup-border: rgba(139, 143, 248, 0.2);
 }
+
+/* ─── Base ───────────────────────────────────────────────────────────────── */
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -217,14 +279,61 @@
 html {
   /* Sem isto o Safari do iPhone aumenta a fonte sozinho ao girar o aparelho. */
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
   background: var(--page);
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv11', 'ss01';
 }
+
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--primary);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--primary-hover);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-xs);
+  background: var(--accent);
+  color: var(--strong);
+}
+
+::selection {
+  background: var(--primary-soft-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Moldura ────────────────────────────────────────────────────────────── */
 
 /*
  * `100dvh` e não `100vh`: no celular a barra do navegador aparece e some, e
@@ -243,26 +352,64 @@ body {
   overflow-y: auto;
   min-width: 0;
   position: relative;
+  background: var(--page);
+  background-image: var(--page-glow);
+  background-attachment: local;
 }
 
-/* A barra de topo é a moldura do celular; no desktop ela não existe (ADR-029). */
-.app-topbar {
+/* A barra de topo e as abas são a moldura do celular; no desktop não existem (ADR-029, ADR-030). */
+.app-topbar,
+.app-tabbar {
   display: none;
 }
 
 .page {
-  max-width: 900px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 2.5rem 2rem 4rem;
 }
 
 .page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.page-header h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.page-subtitle {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.back-link {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+}
+
+.back-link:hover {
+  color: var(--primary);
 }
 
 /* Tabela larga demais rola dentro da própria caixa — a página nunca rola de lado. */
@@ -271,22 +418,19 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
-.page-header h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--heading);
-}
+/* ─── Cartões ────────────────────────────────────────────────────────────── */
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
   padding: 1rem 1.25rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.625rem;
   display: flex;
   align-items: center;
   gap: 1rem;
   box-shadow: var(--shadow-card);
+  transition: box-shadow 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
 }
 
 .card-body {
@@ -308,7 +452,54 @@ body {
 
 .card-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.form-card,
+.toolbar-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+.toolbar-card {
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Recado de contexto acima de um formulário — hoje, o "Tornar pessoa central". */
+.callout {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--primary-soft-strong);
+  border-radius: var(--radius-lg);
+  background: var(--primary-soft);
+}
+
+.callout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.callout-text {
+  flex: 1 1 20rem;
+  font-size: 0.875rem;
+  color: var(--primary-soft-foreground);
+  line-height: 1.55;
+}
+
+.callout .btn-ghost {
+  background: var(--surface);
+}
+
+.callout-error {
+  margin-top: 0.5rem;
 }
 
 /* ─── Campos ─────────────────────────────────────────────────────────────────
@@ -320,43 +511,72 @@ body {
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  margin-bottom: 1rem;
+  gap: 0.4rem;
+  margin-bottom: 1.125rem;
+  min-width: 0;
 }
 
 .form-group label {
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--strong);
+}
+
+/* Duas colunas para campos curtos; uma só quando a tela não dá. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  column-gap: 1rem;
+}
+
+.checkbox-label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 500 !important;
+  cursor: pointer;
 }
 
 input:not([type='checkbox']):not([type='radio']):not([type='file']),
 select,
 textarea {
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  min-height: 2.625rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--input-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 0.9375rem;
   line-height: 1.5;
-  background: var(--surface);
+  background: var(--input-bg);
   color: var(--foreground);
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='file']):hover:not(:disabled):not(:focus),
+select:hover:not(:disabled):not(:focus),
+textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--input-border-hover);
 }
 
 textarea {
   resize: vertical;
+  min-height: 6rem;
+}
+
+input[type='search']::-webkit-search-cancel-button {
+  cursor: pointer;
 }
 
 /* A seta é nossa para poder mudar de cor com o tema — a nativa não muda. */
 select {
   appearance: none;
-  padding-right: 2rem;
+  padding-right: 2.25rem;
   background-image: var(--select-arrow);
   background-repeat: no-repeat;
-  background-position: right 0.6rem center;
+  background-position: right 0.7rem center;
   cursor: pointer;
 }
 
@@ -381,6 +601,8 @@ textarea:disabled {
 
 input[type='checkbox'],
 input[type='radio'] {
+  width: 1rem;
+  height: 1rem;
   accent-color: var(--primary);
   cursor: pointer;
 }
@@ -392,33 +614,56 @@ input[type='file'] {
 }
 
 input[type='file']::file-selector-button {
-  margin-right: 0.6rem;
-  padding: 0.35rem 0.75rem;
+  margin-right: 0.75rem;
+  padding: 0.45rem 0.85rem;
   border: 1px solid var(--input-border);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--strong);
   font-family: inherit;
   font-size: 0.85rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: background 0.15s;
 }
 
 input[type='file']::file-selector-button:hover {
   background: var(--accent);
 }
 
+/* Campo com ícone à esquerda — a busca da lista. */
+.input-with-icon {
+  position: relative;
+}
+
+.input-with-icon > svg {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.input-with-icon > input {
+  padding-left: 2.4rem !important;
+}
+
 fieldset {
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 1rem;
+  border-radius: var(--radius);
+  padding: 1rem 1.125rem 0.25rem;
   margin-bottom: 1rem;
+  background: var(--surface-hover);
 }
 
 fieldset legend {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--strong);
-  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 0 0.4rem;
 }
 
 /* ─── Combobox (select digitável, ADR-024) ───────────────────────────────────
@@ -450,11 +695,11 @@ fieldset legend {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   border: none;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--faint);
   font-size: 1.1rem;
@@ -469,22 +714,30 @@ fieldset legend {
 
 .combobox-popover {
   position: absolute;
-  top: calc(100% + 0.25rem);
+  top: calc(100% + 0.35rem);
   left: 0;
   right: 0;
   z-index: 30;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.14s var(--ease);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .combobox-list {
   max-height: 16rem;
   overflow-y: auto;
   margin: 0;
-  padding: 0.25rem;
+  padding: 0.3rem;
   list-style: none;
 }
 
@@ -493,9 +746,9 @@ fieldset legend {
   flex-direction: column;
   gap: 0.1rem;
   width: 100%;
-  padding: 0.4rem 0.6rem;
+  padding: 0.5rem 0.65rem;
   border: none;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--foreground);
   font-family: inherit;
@@ -505,7 +758,8 @@ fieldset legend {
 }
 
 .combobox-option.active {
-  background: var(--accent);
+  background: var(--primary-soft);
+  color: var(--primary-soft-foreground);
 }
 
 .combobox-option-hint {
@@ -514,7 +768,7 @@ fieldset legend {
 }
 
 .combobox-empty {
-  padding: 0.6rem;
+  padding: 0.75rem;
   color: var(--faint);
   font-size: 0.85rem;
   font-style: italic;
@@ -522,8 +776,8 @@ fieldset legend {
 }
 
 .combobox-footer {
-  border-top: 1px solid var(--border);
-  padding: 0.4rem 0.6rem;
+  border-top: 1px solid var(--divider);
+  padding: 0.5rem 0.75rem;
 }
 
 .combobox-footer button {
@@ -533,12 +787,13 @@ fieldset legend {
   color: var(--primary);
   font-family: inherit;
   font-size: 0.8rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 /* Lista simples dentro de um fieldset — hoje, os filhos de quem está sendo editado. */
 .plain-list {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.75rem;
   padding: 0;
   list-style: none;
   display: flex;
@@ -547,18 +802,51 @@ fieldset legend {
   font-size: 0.9rem;
 }
 
+.plain-list li {
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
 .plain-list a {
+  color: var(--heading);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.plain-list a:hover {
   color: var(--primary);
 }
 
 .field-hint {
   font-size: 0.8rem;
   color: var(--faint);
+  line-height: 1.45;
+}
+
+fieldset > .field-hint {
+  display: block;
+  margin-bottom: 0.85rem;
 }
 
 .field-error {
   font-size: 0.85rem;
+  font-weight: 500;
   color: var(--danger-text);
+}
+
+.success-text {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--success-text);
+}
+
+.section-empty {
+  margin: 0 0 0.85rem;
+  font-size: 0.875rem;
+  color: var(--faint);
 }
 
 .form-actions {
@@ -573,7 +861,7 @@ fieldset legend {
 .photo-field {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
@@ -588,7 +876,14 @@ fieldset legend {
 .photo-field-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.5rem;
+}
+
+.photo-field-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 /* Campo + botão numa linha só — que vira duas quando a linha não dá. */
@@ -599,22 +894,122 @@ fieldset legend {
   align-items: flex-end;
 }
 
+.inline-add-form .form-group {
+  flex: 1 1 14rem;
+  margin-bottom: 0;
+}
+
+/* ─── Formulário de pessoa ───────────────────────────────────────────────────
+ *
+ * Um cartão por assunto, em vez de uma coluna única de quinze campos: quem abre
+ * para corrigir a data acha "Datas" de olho, sem ler o formulário inteiro.
+ */
+
+.person-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.5rem 0.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+.form-section-header {
+  margin-bottom: 1.25rem;
+}
+
+.form-section-header h2 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  color: var(--heading);
+}
+
+.form-section-header p {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.union-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.union-partner {
+  flex: 1 1 10rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.union-row select,
+.union-add select,
+.union-add input[type='date'] {
+  width: auto;
+}
+
+.union-add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+  flex-wrap: wrap;
+}
+
+.union-add-partner {
+  flex: 1 1 14rem;
+  min-width: 12rem;
+}
+
+/* O rodapé com Salvar fica sempre à mão: o formulário é longo, e descer até o
+ * fim só para salvar uma data corrigida no topo era o caminho de sempre. */
+.form-actions-sticky {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 5;
+  margin-top: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-pop);
+}
+
 /* ─── Botões ─────────────────────────────────────────────────────────────── */
 
 button {
   cursor: pointer;
   border: none;
-  border-radius: 0.5rem;
-  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 1rem;
   font-family: inherit;
   font-size: 0.875rem;
-  font-weight: 500;
-  transition: background 0.15s, color 0.15s, opacity 0.15s;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background 0.15s, color 0.15s, opacity 0.15s, box-shadow 0.15s, transform 0.1s, border-color 0.15s;
 }
 
 button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0.5px);
 }
 
 button:disabled {
@@ -623,8 +1018,10 @@ button:disabled {
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: var(--primary-gradient);
+  background-color: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: var(--shadow-primary);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -634,6 +1031,7 @@ button:disabled {
 .btn-danger {
   background: var(--danger);
   color: var(--danger-foreground);
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -641,25 +1039,49 @@ button:disabled {
 }
 
 .btn-ghost {
-  background: transparent;
+  background: var(--surface);
   color: var(--strong);
   border: 1px solid var(--input-border);
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--accent);
+  background: var(--surface-hover);
+  border-color: var(--input-border-hover);
+}
+
+.btn-with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.btn-with-icon > svg {
+  margin-left: -0.15rem;
+}
+
+.btn-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  padding: 0;
 }
 
 .btn-icon {
   background: transparent;
   border: none;
-  border-radius: 0.375rem;
-  padding: 0.375rem;
+  border-radius: var(--radius-sm);
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--muted);
+  color: var(--faint);
   transition: background 0.15s, color 0.15s;
 }
 
@@ -673,17 +1095,39 @@ button:disabled {
   color: var(--danger-text);
 }
 
+/* ─── Marca ──────────────────────────────────────────────────────────────── */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  display: block;
+  filter: drop-shadow(0 2px 6px rgba(91, 94, 240, 0.28));
+}
+
+.brand-name {
+  font-weight: 750;
+  font-size: 1.125rem;
+  letter-spacing: -0.03em;
+  color: var(--heading);
+}
+
 /* ─── Barra lateral ──────────────────────────────────────────────────────── */
 
 .sidebar {
-  width: 220px;
-  min-width: 220px;
+  width: 248px;
+  min-width: 248px;
   height: 100vh;
+  height: 100dvh;
   background: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  transition: width 0.22s ease, min-width 0.22s ease;
+  transition: width 0.22s var(--ease), min-width 0.22s var(--ease);
   overflow: hidden;
   flex-shrink: 0;
   position: sticky;
@@ -691,121 +1135,209 @@ button:disabled {
 }
 
 .sidebar.is-collapsed {
-  width: 64px;
-  min-width: 64px;
+  width: 72px;
+  min-width: 72px;
 }
 
 .sidebar-header {
-  height: 56px;
+  height: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.875rem;
-  border-bottom: 1px solid var(--divider);
+  padding: 0 0.875rem 0 1.125rem;
   flex-shrink: 0;
 }
 
 .sidebar.is-collapsed .sidebar-header {
+  flex-direction: column;
   justify-content: center;
-  padding: 0;
+  gap: 0.25rem;
+  height: auto;
+  padding: 1rem 0 0.5rem;
 }
 
 .sidebar-brand {
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--heading);
-  letter-spacing: -0.02em;
+  text-decoration: none;
+  display: flex;
+  min-width: 0;
 }
 
 .sidebar-toggle {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0.375rem;
-  border-radius: 0.375rem;
+  padding: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
   color: var(--faint);
   display: flex;
   align-items: center;
-  transition: color 0.15s;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color 0.15s, background 0.15s;
 }
 
 .sidebar-toggle:hover {
   color: var(--strong);
+  background: var(--accent);
 }
 
 .sidebar-nav {
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  padding: 0.5rem 0.75rem 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
 }
 
 .sidebar-link {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.625rem 0.75rem;
-  border-radius: 0.5rem;
-  margin-bottom: 0.2rem;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
   text-decoration: none;
   color: var(--muted);
   background: transparent;
   font-size: 0.875rem;
+  font-weight: 500;
   transition: background 0.15s, color 0.15s;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
+}
+
+.sidebar-link-label {
+  white-space: nowrap;
 }
 
 .sidebar.is-collapsed .sidebar-link {
   justify-content: center;
-  padding: 0.625rem;
+  padding: 0.7rem;
 }
 
 .sidebar-link:hover {
   background: var(--surface-hover);
+  color: var(--heading);
 }
 
 .sidebar-link.is-active {
-  color: var(--primary);
+  color: var(--primary-soft-foreground);
   background: var(--primary-soft);
   font-weight: 600;
 }
 
-.sidebar-link.is-active:hover {
-  background: var(--primary-soft);
+.sidebar-link.is-active svg {
+  color: var(--primary);
+}
+
+.sidebar-link.is-active::before {
+  content: '';
+  position: absolute;
+  left: -0.75rem;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
 }
 
 .sidebar-footer {
-  padding: 0.5rem;
+  padding: 0.75rem;
   border-top: 1px solid var(--divider);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.6rem;
 }
 
-.sidebar-user {
-  padding: 0 0.375rem;
-  font-size: 0.8rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-decoration: none;
-}
-
-.sidebar-user:hover {
-  color: var(--foreground);
-  text-decoration: underline;
-}
-
-.sidebar-footer-actions {
+.sidebar-account {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.sidebar-user {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: var(--foreground);
+  transition: background 0.15s;
+}
+
+.sidebar-user:hover {
+  background: var(--surface-hover);
+  color: var(--foreground);
+}
+
+.sidebar-user-avatar,
+.app-topbar-avatar {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-gradient);
+  color: var(--primary-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sidebar-user-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.sidebar-user-name,
+.sidebar-user-email {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-user-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--heading);
+}
+
+.sidebar-user-email {
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
+.sidebar-logout-collapsed {
+  margin: 0 auto;
 }
 
 /* ─── Seletor de tema ────────────────────────────────────────────────────── */
 
 .theme-toggle {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.2rem;
   background: var(--accent);
   border-radius: 999px;
   padding: 0.2rem;
@@ -820,7 +1352,6 @@ button:disabled {
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 500;
-  transition: background 0.15s, color 0.15s;
 }
 
 .theme-option:hover:not(.is-active) {
@@ -830,6 +1361,7 @@ button:disabled {
 .theme-option.is-active {
   background: var(--surface);
   color: var(--heading);
+  font-weight: 600;
   box-shadow: var(--shadow-card);
 }
 
@@ -842,7 +1374,7 @@ button:disabled {
   padding: 0.5rem;
   background: transparent;
   color: var(--muted);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
 }
 
 .theme-toggle-collapsed:hover {
@@ -853,12 +1385,15 @@ button:disabled {
 /* ─── Rótulos sociais ────────────────────────────────────────────────────── */
 
 .badge {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .badge-FAMILY {
@@ -895,6 +1430,23 @@ button:disabled {
   font-weight: 700;
   font-size: 1.1rem;
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.avatar-male {
+  background: var(--avatar-male);
+  color: var(--avatar-male-fg);
+}
+
+.avatar-female {
+  background: var(--avatar-female);
+  color: var(--avatar-female-fg);
+}
+
+.avatar-lg {
+  width: 72px;
+  height: 72px;
+  font-size: 1.5rem;
 }
 
 .avatar img {
@@ -904,9 +1456,27 @@ button:disabled {
 }
 
 .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
   text-align: center;
-  padding: 3rem 1rem;
-  color: var(--faint);
+  padding: 3.5rem 1rem;
+  color: var(--muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.empty-state-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .loading {
@@ -931,10 +1501,154 @@ button:disabled {
 
 /* ─── Lista de pessoas ───────────────────────────────────────────────────── */
 
-.person-meta {
-  margin-left: 0.5rem;
-  font-size: 0.8rem;
+.list-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.list-toolbar .form-group {
+  margin-bottom: 0;
+}
+
+.list-search {
+  flex: 1 1 18rem;
+  max-width: 26rem;
+}
+
+.list-sort {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.list-sort .form-group:first-child {
+  min-width: 11rem;
+}
+
+.list-sort .form-group:last-child {
+  min-width: 9.5rem;
+}
+
+.person-list {
+  transition: opacity 0.2s;
+}
+
+.person-list.is-loading {
+  opacity: 0.5;
+}
+
+.person-card {
+  align-items: flex-start;
+  padding: 1rem 1rem 1rem 1.125rem;
+}
+
+.person-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.person-card.is-central {
+  border-color: var(--primary-soft-strong);
+  background: linear-gradient(90deg, var(--primary-soft), var(--surface) 55%);
+}
+
+.person-card.is-deceased .avatar {
+  filter: grayscale(0.6);
+  opacity: 0.85;
+}
+
+.person-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  margin-bottom: 0.4rem !important;
+}
+
+.person-name {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.person-dagger {
+  margin-left: -0.25rem;
+  color: var(--faint);
+  font-weight: 700;
+}
+
+.person-age {
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.person-you {
+  align-self: center;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--primary-gradient);
+  color: var(--primary-foreground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.person-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.kinship-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-soft-foreground);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.person-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0;
+  font-size: 0.8125rem !important;
+}
+
+.person-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.person-meta svg {
+  color: var(--faint);
+}
+
+/* Ponto separador entre os fatos — desenhado, não digitado, para não sobrar
+ * um "·" pendurado no começo da linha quando ela quebra. */
+.person-meta + .person-meta::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 0.5rem;
+  border-radius: 50%;
+  background: var(--border-strong);
 }
 
 .person-meta.is-faint {
@@ -942,43 +1656,21 @@ button:disabled {
 }
 
 .person-sub {
-  margin-top: 0.25rem;
-  font-size: 0.8rem;
+  margin-top: 0.3rem;
+  font-size: 0.8125rem !important;
+  color: var(--faint) !important;
+}
+
+.person-sub-label {
   color: var(--faint);
-}
-
-.person-dagger {
-  margin-left: 0.35rem;
-  color: var(--faint);
-  font-weight: 700;
-}
-
-.person-age {
-  margin-left: 0.35rem;
-  font-weight: 500;
-  color: var(--strong);
-}
-
-.person-you {
-  margin-left: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--primary);
-  font-weight: 500;
-}
-
-.list-toolbar {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
 }
 
 .pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 1rem;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -989,12 +1681,53 @@ button:disabled {
   gap: 0.5rem;
 }
 
-.form-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  box-shadow: var(--shadow-card);
+.pagination-page {
+  padding: 0 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Locais ─────────────────────────────────────────────────────────────── */
+
+.location-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.625rem;
+}
+
+.location-list .card {
+  margin-bottom: 0;
+  padding: 0.75rem 0.75rem 0.75rem 0.875rem;
+  gap: 0.75rem;
+}
+
+.location-list .card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-hover);
+}
+
+.location-list .card.is-editing {
+  grid-column: 1 / -1;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--ring-soft);
+}
+
+.location-list .card-body h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.location-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 /* ─── Calendário ─────────────────────────────────────────────────────────── */
@@ -1003,75 +1736,110 @@ button:disabled {
 .calendar-upcoming-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
 .calendar-card {
-  padding: 1rem;
-  margin-bottom: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
 }
 
 .calendar-month-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .calendar-month-nav h2 {
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--heading);
+  letter-spacing: -0.02em;
 }
 
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
 .calendar-weekday {
   text-align: center;
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-weight: 600;
-  padding-bottom: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  padding-bottom: 0.4rem;
 }
 
 .calendar-day {
-  min-height: 86px;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 0.35rem;
+  min-height: 92px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  padding: 0.4rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   background: var(--surface);
+  min-width: 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.calendar-day.is-weekend {
+  background: var(--cal-weekend);
+}
+
+.calendar-day.has-entries {
+  border-color: var(--border);
+}
+
+.calendar-day:not(.calendar-day-empty):hover {
+  border-color: var(--border-strong);
 }
 
 .calendar-day-empty {
   border-color: transparent;
-  background: transparent;
-}
-
-.calendar-day-today {
-  border-color: var(--cal-today-border);
-  box-shadow: inset 0 0 0 1px var(--cal-today-border);
+  background: transparent !important;
 }
 
 .calendar-day-number {
   font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--strong);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin: -0.1rem 0 0 -0.1rem;
+}
+
+.calendar-day.has-entries .calendar-day-number {
+  color: var(--heading);
+}
+
+.calendar-day-today {
+  border-color: var(--cal-today-border) !important;
+  box-shadow: 0 0 0 3px var(--ring-soft);
+}
+
+.calendar-day-today .calendar-day-number {
+  background: var(--primary-gradient);
+  color: var(--primary-foreground) !important;
 }
 
 .calendar-birthday-chip {
   font-size: 0.72rem;
-  border-radius: 999px;
+  font-weight: 500;
+  border-radius: var(--radius-xs);
   background: var(--cal-birthday-bg);
   color: var(--cal-birthday-fg);
-  padding: 0.15rem 0.4rem;
+  padding: 0.18rem 0.4rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1099,8 +1867,8 @@ button:disabled {
 
 .calendar-agenda-day {
   display: flex;
-  gap: 0.75rem;
-  padding: 0.6rem 0.25rem;
+  gap: 0.875rem;
+  padding: 0.7rem 0.25rem;
   border-top: 1px solid var(--divider);
 }
 
@@ -1111,32 +1879,39 @@ button:disabled {
 /* Coluna fixa para a data: com largura variável os nomes começariam desalinhados
  * de uma linha para a outra, e a lista perderia a coluna de leitura. */
 .calendar-agenda-date {
-  flex: 0 0 2.5rem;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  line-height: 1.2;
+  justify-content: center;
+  line-height: 1.1;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
 }
 
 .calendar-agenda-number {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
 
 .calendar-agenda-weekday {
-  font-size: 0.7rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--faint);
 }
 
-.calendar-agenda-day.is-today .calendar-agenda-number {
-  color: var(--primary);
+.calendar-agenda-day.is-today .calendar-agenda-date {
+  background: var(--primary-gradient);
 }
 
-.calendar-agenda-day.is-today .calendar-agenda-date {
-  border-left: 2px solid var(--cal-today-border);
-  margin-left: -2px;
+.calendar-agenda-day.is-today .calendar-agenda-number,
+.calendar-agenda-day.is-today .calendar-agenda-weekday {
+  color: var(--primary-foreground);
 }
 
 .calendar-agenda-entries {
@@ -1150,8 +1925,9 @@ button:disabled {
 
 /* Na agenda o nome inteiro cabe — o corte com reticências é da grade. */
 .calendar-agenda-entries .calendar-birthday-chip {
-  font-size: 0.82rem;
-  padding: 0.25rem 0.55rem;
+  font-size: 0.875rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -1160,19 +1936,20 @@ button:disabled {
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.75rem 0.25rem 0;
+  gap: 0.5rem;
+  padding: 1rem 0.25rem 0;
   border-top: 1px solid var(--divider);
-  margin-top: 0.75rem;
+  margin-top: 1rem;
 }
 
 .calendar-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
   font-size: 0.75rem;
+  font-weight: 500;
   border-radius: 999px;
-  padding: 0.15rem 0.5rem;
+  padding: 0.2rem 0.6rem;
   background: var(--cal-birthday-bg);
   color: var(--cal-birthday-fg);
 }
@@ -1190,10 +1967,17 @@ button:disabled {
 .calendar-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  color: var(--muted);
+  gap: 0.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--strong);
   cursor: pointer;
+  user-select: none;
 }
 
 .calendar-memorial-mark {
@@ -1201,32 +1985,65 @@ button:disabled {
 }
 
 .calendar-upcoming-card {
-  padding: 1rem 1rem 0.5rem;
-  margin-bottom: 1rem;
+  padding: 1.25rem 1.25rem 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .calendar-upcoming-card h3 {
   font-size: 1rem;
-  margin-bottom: 0.6rem;
+  font-weight: 650;
+  margin-bottom: 0.75rem;
   color: var(--heading);
 }
 
 .calendar-upcoming-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .calendar-upcoming-table th,
 .calendar-upcoming-table td {
   text-align: left;
-  padding: 0.55rem 0.35rem;
+  padding: 0.65rem 0.5rem;
   border-bottom: 1px solid var(--divider);
 }
 
+.calendar-upcoming-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .calendar-upcoming-table th {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.calendar-upcoming-table td:first-child {
+  font-weight: 500;
+  color: var(--heading);
+}
+
+.calendar-upcoming-table td:nth-child(2) {
   color: var(--muted);
-  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-upcoming-table th:last-child,
+.calendar-upcoming-table td:last-child {
+  text-align: right;
+}
+
+.calendar-upcoming-table td:last-child {
+  font-weight: 650;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-upcoming-table tbody tr:hover td {
+  background: var(--surface-hover);
 }
 
 .calendar-empty-text {
@@ -1247,12 +2064,22 @@ button:disabled {
 .tree-viewport {
   position: absolute;
   inset: 0;
+  background: var(--tree-canvas);
+}
+
+/* Com o card de detalhe aberto no desktop, os botões do canto direito saem de
+ * baixo dele em vez de ficarem escondidos. */
+@media (min-width: 48rem) {
+  .tree-viewport.has-detail .react-flow__panel.right {
+    right: 368px;
+    transition: right 0.2s var(--ease);
+  }
 }
 
 .tree-panel-stack {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   align-items: flex-end;
 }
 
@@ -1260,10 +2087,23 @@ button:disabled {
   fill: var(--tree-dots);
 }
 
+.react-flow__controls {
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-panel) !important;
+}
+
 .react-flow__controls-button {
+  width: 32px !important;
+  height: 32px !important;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider) !important;
   fill: var(--strong);
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
 }
 
 .react-flow__controls-button:hover {
@@ -1274,49 +2114,65 @@ button:disabled {
 .tree-panel-label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--surface);
+  gap: 7px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
   box-shadow: var(--shadow-panel);
 }
 
 .tree-panel-button {
   justify-content: center;
-  padding: 6px 12px;
-  font-weight: 500;
+  padding: 7px 14px;
+  font-weight: 600;
   color: var(--strong);
   cursor: pointer;
 }
 
+.tree-panel-button svg {
+  color: var(--primary);
+}
+
 .tree-panel-button:hover {
-  background: var(--surface-hover);
+  background: var(--surface);
+  color: var(--heading);
 }
 
 .tree-panel-label {
-  padding: 6px 10px;
-  color: var(--muted);
+  padding: 6px 12px;
+  color: var(--strong);
+  font-weight: 500;
+  cursor: pointer;
   user-select: none;
 }
 
+.tree-panel-label input {
+  width: 14px;
+  height: 14px;
+}
+
 .tree-legend {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 11px;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 11.5px;
   color: var(--muted);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   box-shadow: var(--shadow-panel);
 }
 
 .tree-legend-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .tree-empty {
@@ -1326,8 +2182,8 @@ button:disabled {
   justify-content: center;
   height: 100%;
   min-height: 60vh;
-  color: var(--faint);
-  gap: 8px;
+  color: var(--muted);
+  gap: 12px;
 }
 
 /* ─── Campo de data parcial (ADR-028) ────────────────────────────────────────
@@ -1339,11 +2195,17 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
-  padding: 0.15rem 0.5rem;
+  min-height: 2.625rem;
+  padding: 0.1rem 0.6rem;
   border: 1px solid var(--input-border);
-  border-radius: 0.5rem;
-  background: var(--surface);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  box-shadow: var(--shadow-xs);
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.partial-date-fields:hover:not(:focus-within) {
+  border-color: var(--input-border-hover);
 }
 
 .partial-date-fields:focus-within {
@@ -1355,7 +2217,8 @@ button:disabled {
  * total a cada caixa, e ganha de `.classe.classe` por especificidade — daí o
  * seletor com elemento e classe repetida, que empata e vence por vir depois. */
 .partial-date-fields input.partial-date-field.partial-date-field {
-  width: 2.1rem;
+  width: 2.2rem;
+  min-height: 0;
   padding: 0.35rem 0;
   border: none;
   border-radius: 0;
@@ -1366,7 +2229,7 @@ button:disabled {
 }
 
 .partial-date-fields input.partial-date-field.is-year {
-  width: 3.2rem;
+  width: 3.3rem;
 }
 
 .partial-date-field:focus {
@@ -1390,21 +2253,172 @@ button:disabled {
  */
 
 .settings-section {
-  margin-bottom: 2rem;
+  margin-bottom: 2.5rem;
 }
 
 .settings-section-title {
   margin: 0 0 0.25rem;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 650;
   color: var(--heading);
 }
 
 .settings-section-hint {
-  margin: 0 0 0.75rem;
-  font-size: 0.85rem;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
   color: var(--muted);
   max-width: 44rem;
+}
+
+.settings-account {
+  max-width: 30rem;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.settings-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.settings-card-head h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--heading);
+}
+
+.settings-card-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.settings-card-text {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.backup-file {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.backup-restore {
+  margin-top: 1rem;
+}
+
+.danger-box {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.danger-box p {
+  margin: 0 0 0.75rem;
+}
+
+.danger-box-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ─── Telas de entrada (entrar, criar conta, primeiro cadastro) ───────────── */
+
+.auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.25rem;
+  background: var(--page);
+  background-image: var(--page-glow);
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 26rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.auth-panel.is-wide {
+  max-width: 32rem;
+}
+
+.auth-brand {
+  text-decoration: none;
+}
+
+.auth-card {
+  width: 100%;
+  padding: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-pop);
+}
+
+.auth-heading {
+  margin-bottom: 1.5rem;
+}
+
+.auth-heading h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--heading);
+}
+
+.auth-heading p {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.auth-heading strong {
+  color: var(--strong);
+}
+
+.auth-card .form-actions > button {
+  flex: 1;
+  min-height: 2.75rem;
+}
+
+.auth-foot {
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-foot a {
+  font-weight: 600;
+  text-decoration: none;
 }
 
 /* ─── Card de detalhe na árvore ──────────────────────────────────────────────
@@ -1420,39 +2434,55 @@ button:disabled {
   bottom: 0;
   display: flex;
   flex-direction: column;
-  width: 352px;
+  width: 360px;
   max-width: calc(100vw - 32px);
   background: var(--surface);
   border-left: 1px solid var(--border);
-  box-shadow: var(--shadow-panel);
+  box-shadow: var(--shadow-pop);
   z-index: 20;
+  animation: slide-in-right 0.22s var(--ease);
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes slide-in-up {
+  from {
+    transform: translateY(32px);
+    opacity: 0.4;
+  }
 }
 
 .pd-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 1.5rem 1.25rem 1rem;
+  padding: 1.75rem 1.25rem 1rem;
 }
 
 .pd-close {
   position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
-  width: 28px;
-  height: 28px;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 32px;
+  height: 32px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
+  background: var(--accent);
   color: var(--muted);
   font-size: 1.25rem;
   line-height: 1;
   border-radius: 999px;
+  z-index: 1;
 }
 
 .pd-close:hover {
-  background: var(--accent);
+  background: var(--border);
   color: var(--strong);
 }
 
@@ -1464,23 +2494,25 @@ button:disabled {
   align-items: center;
   text-align: center;
   gap: 0.35rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 1rem;
+  padding: 1.25rem 0.5rem 1.25rem;
+  margin: -0.5rem -0.25rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--page-glow), var(--surface-hover);
 }
 
 .pd-avatar {
-  width: 72px;
-  height: 72px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--tree-avatar-foreground);
-  font-size: 1.6rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.35rem;
+  box-shadow: 0 0 0 4px var(--surface), var(--shadow-panel);
 }
 
 .pd-avatar img {
@@ -1491,7 +2523,7 @@ button:disabled {
 
 .pd-name {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   font-weight: 700;
   line-height: 1.3;
   color: var(--heading);
@@ -1500,8 +2532,8 @@ button:disabled {
 
 .pd-kinship {
   margin: 0;
-  font-size: 0.82rem;
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--primary);
 }
 
@@ -1510,26 +2542,29 @@ button:disabled {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.35rem;
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
 }
 
 .pd-chip {
-  padding: 0.1rem 0.5rem;
+  padding: 0.1rem 0.55rem;
   border: 1px solid var(--border);
   border-radius: 999px;
+  background: var(--surface);
   font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--muted);
 }
 
 /* Datas como par rótulo/valor, com a conta (idade, tempo) em cinza ao lado. A
  * linha embaixo separa "quem é a pessoa" de "quem é a família dela". */
 .pd-facts {
-  margin: 0 0 1rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid var(--border);
+  margin: 0 0 1.1rem;
+  padding: 0.25rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--divider);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .pd-fact {
@@ -1540,43 +2575,47 @@ button:disabled {
 }
 
 .pd-fact dt {
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.6875rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--faint);
 }
 
 .pd-fact dd {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--strong);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .pd-fact-extra {
   margin-left: 0.4rem;
   color: var(--faint);
+  font-weight: 400;
 }
 
 .pd-group {
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.25rem;
 }
 
 .pd-group-title {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin: 0 0 0.35rem;
-  font-size: 0.72rem;
-  font-weight: 600;
+  margin: 0 0 0.4rem;
+  padding: 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--faint);
 }
 
 .pd-group-count {
-  padding: 0 0.35rem;
+  padding: 0 0.4rem;
   border-radius: 999px;
   background: var(--accent);
   color: var(--muted);
@@ -1595,32 +2634,33 @@ button:disabled {
 .pd-relative {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
   width: 100%;
-  padding: 0.35rem 0.5rem;
+  padding: 0.45rem 0.5rem;
   border: none;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
 }
 
 .pd-relative:hover {
-  background: var(--accent);
+  background: var(--surface-hover);
 }
 
 .pd-relative-avatar {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--tree-avatar-foreground);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
@@ -1638,15 +2678,16 @@ button:disabled {
 }
 
 .pd-relative-name {
-  font-size: 0.87rem;
-  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--heading);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pd-relative-hint {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1669,19 +2710,20 @@ button:disabled {
 
 .pd-notes {
   margin: 0;
-  padding: 0.5rem 0.6rem;
-  border-radius: 0.5rem;
-  background: var(--accent);
-  font-size: 0.83rem;
-  line-height: 1.5;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+  border: 1px solid var(--divider);
+  font-size: 0.85rem;
+  line-height: 1.55;
   color: var(--strong);
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
 .pd-footer {
-  padding: 0.75rem 1.25rem 1rem;
-  border-top: 1px solid var(--border);
+  padding: 0.875rem 1.25rem 1rem;
+  border-top: 1px solid var(--divider);
   background: var(--surface);
 }
 
@@ -1689,11 +2731,15 @@ button:disabled {
   display: block;
   text-align: center;
   text-decoration: none;
-  padding: 0.55rem 1rem;
-  border-radius: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.pd-edit:hover {
+  color: var(--primary-foreground);
 }
 
 /* ─── Aterrissagem ───────────────────────────────────────────────────────────
@@ -1711,23 +2757,26 @@ button:disabled {
   display: flex;
   flex-direction: column;
   background: var(--page);
+  background-image: var(--page-glow);
 }
 
 .landing-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 1.5rem;
+  padding: 0.875rem 1.5rem;
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .landing-mark {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--heading);
-  letter-spacing: -0.01em;
+  display: flex;
 }
 
 .landing-top-actions {
@@ -1736,83 +2785,118 @@ button:disabled {
 }
 
 .landing-btn {
-  display: inline-block;
-  border-radius: 0.5rem;
-  padding: 0.5rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 1.05rem;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .landing-btn-primary {
-  background: var(--primary);
+  background: var(--primary-gradient);
+  background-color: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: var(--shadow-primary);
 }
 
 .landing-btn-primary:hover {
   background: var(--primary-hover);
+  color: var(--primary-foreground);
 }
 
 .landing-btn-ghost {
   border: 1px solid var(--input-border);
+  background: var(--surface);
   color: var(--strong);
 }
 
 .landing-btn-ghost:hover {
-  background: var(--accent);
+  background: var(--surface-hover);
+  color: var(--heading);
 }
 
 .landing-main {
   flex: 1;
   width: 100%;
-  max-width: 60rem;
+  max-width: 68rem;
   margin: 0 auto;
-  padding: 3rem 1.5rem;
+  padding: 4rem 1.5rem;
 }
 
 .landing-hero {
   display: grid;
-  gap: 2.5rem;
+  gap: 3rem;
   align-items: center;
 }
 
+/*
+ * A ilustração ganha mais espaço que o texto (1.15 contra 0.85): o que este app
+ * faz de diferente é nomear o vínculo, e isso se vê na árvore, não na frase ao
+ * lado. Abaixo de 60rem a regra não vale — lá tudo empilha em uma coluna.
+ */
 @media (min-width: 60rem) {
   .landing-hero {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 0.85fr 1.15fr;
   }
+}
+
+.landing-eyebrow {
+  display: inline-flex;
+  margin-bottom: 1.1rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--primary-soft-strong);
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-soft-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .landing-hero h1 {
   margin: 0;
-  font-size: 2rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 4.2vw, 2.85rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
   color: var(--heading);
 }
 
 .landing-lead {
-  margin: 1rem 0 0;
+  margin: 1.25rem 0 0;
   color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: 1.0625rem;
+  line-height: 1.65;
 }
 
 .landing-cta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 1.5rem;
+  margin-top: 2rem;
+}
+
+.landing-cta .landing-btn {
+  padding: 0.75rem 1.35rem;
+  font-size: 0.9375rem;
 }
 
 .landing-note {
-  margin: 0.75rem 0 0;
+  margin: 1rem 0 0;
   font-size: 0.8125rem;
   color: var(--faint);
 }
 
 .landing-figure {
   margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
 }
 
 .tree-mock {
@@ -1830,7 +2914,7 @@ button:disabled {
 .landing-grid {
   display: grid;
   gap: 1rem;
-  margin-top: 4rem;
+  margin-top: 5rem;
 }
 
 @media (min-width: 48rem) {
@@ -1839,32 +2923,100 @@ button:disabled {
   }
 }
 
+/*
+ * O `.card` do kindred nasceu para item de lista: é `flex` com `align-items:
+ * center` e carrega `margin-bottom`, o que faz sentido empilhado e atrapalha
+ * dentro de um grid — a margem soma ao `gap` e o alinhamento central deixa
+ * cartões de alturas diferentes desencontrados. Aqui ele é cartão de conteúdo,
+ * então estes ajustes valem só dentro da aterrissagem.
+ */
+.landing-grid .card {
+  margin-bottom: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.5rem;
+  gap: 1rem;
+}
+
+.landing-feature-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.landing-grid .card-body h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+}
+
+.landing-grid .card-body p {
+  line-height: 1.65;
+}
+
 .landing-start {
   margin-top: 4rem;
-  padding: 1.5rem;
+  padding: 2rem;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-xl);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .landing-start h2 {
-  margin: 0 0 1rem;
-  font-size: 1rem;
+  margin: 0 0 1.25rem;
+  font-size: 1.25rem;
   color: var(--heading);
 }
 
+/* Os passos ganham número desenhado, não o marcador do navegador. */
 .landing-start ol {
   margin: 0;
-  padding-left: 1.25rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: passo;
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   color: var(--muted);
   font-size: 0.9375rem;
   line-height: 1.6;
 }
 
+.landing-start li {
+  counter-increment: passo;
+  position: relative;
+  padding-left: 2.75rem;
+}
+
+.landing-start li::before {
+  content: counter(passo);
+  position: absolute;
+  left: 0;
+  top: -0.1rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-gradient);
+  color: var(--primary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
 .landing-start strong {
   color: var(--strong);
+}
+
+/* O trecho que carrega o argumento do título — o grau calculado. */
+.landing-destaque {
+  color: var(--primary);
 }
 
 .landing-foot {
@@ -1883,54 +3035,12 @@ button:disabled {
   color: var(--muted);
 }
 
-/*
- * O `.card` do kindred nasceu para item de lista: é `flex` com `align-items:
- * center` e carrega `margin-bottom`, o que faz sentido empilhado e atrapalha
- * dentro de um grid — a margem soma ao `gap` e o alinhamento central deixa
- * cartões de alturas diferentes desencontrados. Aqui ele é cartão de conteúdo,
- * então estes três ajustes valem só dentro da aterrissagem.
- */
-.landing-grid .card {
-  margin-bottom: 0;
-  align-items: flex-start;
-}
-
-.landing-grid .card-body h3 {
-  margin-bottom: 0.5rem;
-  line-height: 1.35;
-}
-
-.landing-grid .card-body p {
-  line-height: 1.6;
-}
-
-/* O trecho que carrega o argumento do título — o grau calculado. */
-.landing-destaque {
-  color: var(--primary);
-}
-
-/*
- * A ilustração ganha mais espaço que o texto (1.15 contra 0.85): o que este app
- * faz de diferente é nomear o vínculo, e isso se vê na árvore, não na frase ao
- * lado. Abaixo de 60rem a regra não vale — lá tudo empilha em uma coluna.
- */
-@media (min-width: 60rem) {
-  .landing-hero {
-    grid-template-columns: 0.85fr 1.15fr;
-  }
-}
-
-/* Hierarquia dos cartões: título com mais peso e corpo com mais respiro. */
-.landing-grid .card-body h3 {
-  font-size: 1.0625rem;
-}
-
-/* ─── Tela estreita (ADR-029) ────────────────────────────────────────────────
+/* ─── Tela estreita (ADR-029, ADR-030) ───────────────────────────────────────
  *
  * Bloco único no fim do arquivo, e não um `@media` ao lado de cada regra: o
  * celular não é "o desktop mais apertado" — é outra moldura (barra lateral vira
- * gaveta, mês vira agenda, painel vira folha de baixo), e ler essa moldura
- * inteira de uma vez vale mais do que ter cada ajuste perto do seu original.
+ * gaveta, abas embaixo, mês vira agenda, painel vira folha de baixo), e ler essa
+ * moldura inteira de uma vez vale mais do que ter cada ajuste perto do original.
  *
  * O ponto de virada é 48rem (768px), o mesmo que o `MOBILE_QUERY` do
  * `use-media-query.ts` usa para as trocas que o CSS sozinho não faz. Mudou aqui,
@@ -1947,7 +3057,7 @@ button:disabled {
 }
 
 @media (max-width: 47.99rem) {
-  /* ── Moldura: barra de topo + gaveta ───────────────────────────────────── */
+  /* ── Moldura: barra de topo + abas + gaveta ────────────────────────────── */
 
   .app-layout {
     flex-direction: column;
@@ -1956,42 +3066,135 @@ button:disabled {
   .app-topbar {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem;
     flex-shrink: 0;
-    height: 52px;
+    height: 56px;
     padding: 0 0.5rem;
-    background: var(--surface);
+    padding-top: env(safe-area-inset-top);
+    box-sizing: content-box;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
+    z-index: 10;
   }
 
   .app-topbar-menu {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     background: transparent;
     color: var(--strong);
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
   }
 
   .app-topbar-menu:active {
     background: var(--accent);
   }
 
-  .app-topbar-brand {
+  .app-topbar-title {
+    flex: 1;
+    text-decoration: none;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     font-weight: 700;
-    font-size: 1.05rem;
-    color: var(--heading);
+    font-size: 1.0625rem;
     letter-spacing: -0.02em;
+    color: var(--heading);
+  }
+
+  .app-topbar-title > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-topbar-avatar {
+    width: 34px;
+    height: 34px;
+    margin-right: 0.25rem;
+    padding: 0;
+    font-size: 0.75rem;
+    border-radius: 50%;
+  }
+
+  /*
+   * As abas ficam no fluxo, depois do conteúdo, e não `fixed` por cima dele: a
+   * árvore mede a moldura (`.tree-viewport` é `inset: 0` no `.app-main`) e os
+   * controles dela cairiam atrás de uma barra sobreposta.
+   */
+  .app-tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    flex-shrink: 0;
+    padding: 0.3rem 0.25rem;
+    padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    z-index: 10;
+  }
+
+  .app-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 52px;
+    padding: 0.25rem 0;
+    text-decoration: none;
+    color: var(--faint);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border-radius: var(--radius);
+    transition: color 0.15s;
+  }
+
+  .app-tab-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 1.85rem;
+    border-radius: 999px;
+    transition: background 0.2s var(--ease);
+  }
+
+  .app-tab.is-active {
+    color: var(--primary-soft-foreground);
+  }
+
+  .app-tab.is-active .app-tab-icon {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .app-tab:active .app-tab-icon {
+    background: var(--accent);
   }
 
   .app-scrim {
     position: fixed;
     inset: 0;
     z-index: 60;
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(10 10 14 / 0.45);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: fade-in 0.2s var(--ease);
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
   }
 
   /*
@@ -2007,13 +3210,16 @@ button:disabled {
     bottom: 0;
     left: 0;
     z-index: 70;
-    width: min(17rem, 82vw);
+    width: min(18rem, 84vw);
     min-width: 0;
     height: 100%;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
     transform: translateX(-100%);
     visibility: hidden;
-    transition: transform 0.22s ease, visibility 0.22s;
-    box-shadow: 0 0 40px rgb(0 0 0 / 0.3);
+    transition: transform 0.26s var(--ease), visibility 0.26s;
+    box-shadow: 0 0 48px rgb(0 0 0 / 0.3);
+    border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
   }
 
   .sidebar.is-open,
@@ -2029,46 +3235,95 @@ button:disabled {
 
   .sidebar-close {
     display: flex;
-    padding: 0.5rem;
+    width: 40px;
+    height: 40px;
   }
 
   /* Recolhida no desktop e depois estreitada, a gaveta abriria só com ícones. */
-  .sidebar.is-collapsed .sidebar-header,
-  .sidebar.is-collapsed .sidebar-link {
-    justify-content: flex-start;
-    padding: 0 0.875rem;
+  .sidebar.is-collapsed .sidebar-header {
+    flex-direction: row;
+    justify-content: space-between;
+    height: 68px;
+    padding: 0 0.875rem 0 1.125rem;
   }
 
   .sidebar.is-collapsed .sidebar-link {
+    justify-content: flex-start;
     padding: 0.625rem 0.75rem;
   }
 
   .sidebar-link {
     /* Alvo de toque: 44px é o mínimo confortável com o polegar. */
-    min-height: 44px;
+    min-height: 46px;
     font-size: 0.9375rem;
+  }
+
+  .sidebar-footer {
+    padding-bottom: 1rem;
+  }
+
+  .theme-option {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.8125rem;
   }
 
   /* ── Páginas ───────────────────────────────────────────────────────────── */
 
+  .app-main {
+    background-image: none;
+  }
+
   .page {
-    padding: 1.25rem 0.875rem 3rem;
+    padding: 1.25rem 1rem 2rem;
   }
 
   .page-header {
-    margin-bottom: 1rem;
+    align-items: flex-start;
+    margin-bottom: 1.125rem;
+    gap: 0.875rem;
   }
 
   .page-header h1 {
-    font-size: 1.375rem;
+    font-size: 1.5rem;
+  }
+
+  .page-subtitle {
+    font-size: 0.875rem;
+  }
+
+  /* "← Pessoas" no cabeçalho é atalho de desktop: no celular as abas já levam lá. */
+  .page-header > .btn-ghost {
+    display: none;
+  }
+
+  /* O botão principal da tela ocupa a linha inteira embaixo do título. */
+  .page-header > .btn-primary {
+    width: 100%;
+    min-height: 46px;
+    font-size: 0.9375rem;
+  }
+
+  .form-card,
+  .form-section {
+    padding: 1.125rem 1rem 0.25rem;
+    border-radius: var(--radius-lg);
   }
 
   .form-card {
-    padding: 1rem;
+    padding-bottom: 1.125rem;
+  }
+
+  .toolbar-card {
+    padding: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
   }
 
   fieldset {
-    padding: 0.875rem 0.75rem;
+    padding: 0.875rem 0.75rem 0.25rem;
   }
 
   /*
@@ -2079,11 +3334,22 @@ button:disabled {
   select,
   textarea {
     font-size: 1rem;
+    min-height: 2.875rem;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.15rem;
+    height: 1.15rem;
   }
 
   input[type='file'] {
     display: block;
     width: 100%;
+  }
+
+  .partial-date-fields {
+    min-height: 2.875rem;
   }
 
   /* Botões de formulário ocupam a linha: um alvo de toque largo, e nada de dois
@@ -2094,7 +3360,38 @@ button:disabled {
 
   .form-actions > button,
   .form-actions > a {
-    flex: 1 1 10rem;
+    flex: 1 1 8rem;
+    min-height: 46px;
+    font-size: 0.9375rem;
+  }
+
+  .form-actions-sticky {
+    bottom: 0;
+    margin: 0 -1rem;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: 0 -6px 20px -10px rgb(0 0 0 / 0.15);
+  }
+
+  .union-row select,
+  .union-add select,
+  .union-add input[type='date'] {
+    flex: 1 1 9rem;
+  }
+
+  .union-add > button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+
+  .callout {
+    padding: 0.875rem 1rem;
+  }
+
+  .callout .btn-ghost {
+    width: 100%;
     min-height: 44px;
   }
 
@@ -2105,9 +3402,14 @@ button:disabled {
     align-items: stretch;
   }
 
+  .list-search {
+    max-width: none;
+    flex-basis: auto;
+  }
+
   /* Os dois selects de ordenação dividem a linha em vez de empilhar — juntos
    * eles cabem, e empilhados empurrariam a lista para baixo da dobra. */
-  .list-toolbar > div:last-child > .form-group {
+  .list-sort .form-group {
     flex: 1 1 0;
     min-width: 0 !important;
   }
@@ -2115,21 +3417,38 @@ button:disabled {
   .card {
     padding: 0.875rem;
     gap: 0.75rem;
-    align-items: flex-start;
+  }
+
+  .person-card {
+    padding: 0.875rem 0.5rem 0.875rem 0.875rem;
+  }
+
+  .person-card:hover {
+    box-shadow: var(--shadow-card);
   }
 
   .avatar {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     font-size: 1rem;
   }
 
-  .card-actions {
-    gap: 0.25rem;
+  .avatar-lg {
+    width: 64px;
+    height: 64px;
+    font-size: 1.35rem;
+  }
+
+  /* No celular as ações ficam em coluna, à direita: o nome ganha a largura. */
+  .person-card .card-actions {
+    flex-direction: column;
+    gap: 0;
+    margin: -0.35rem 0;
   }
 
   .btn-icon {
-    padding: 0.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   .pagination {
@@ -2143,14 +3462,46 @@ button:disabled {
     justify-content: space-between;
   }
 
+  .pagination-controls > button {
+    min-height: 44px;
+  }
+
+  /* ── Locais ────────────────────────────────────────────────────────────── */
+
+  .inline-add-form > button {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+
+  .location-list {
+    grid-template-columns: 1fr;
+  }
+
+  .location-list .card.is-editing {
+    flex-wrap: wrap;
+  }
+
+  .location-list .card.is-editing .card-actions {
+    width: 100%;
+  }
+
+  .location-list .card.is-editing .card-actions > button {
+    flex: 1;
+    min-height: 44px;
+  }
+
   /* ── Calendário ────────────────────────────────────────────────────────── */
 
   .calendar-month-nav h2 {
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
 
   .calendar-card {
-    padding: 0.75rem;
+    padding: 0.875rem;
+  }
+
+  .calendar-upcoming-card {
+    padding: 1rem 0.875rem 0.5rem;
   }
 
   .calendar-upcoming-table {
@@ -2160,6 +3511,73 @@ button:disabled {
   .calendar-upcoming-table th,
   .calendar-upcoming-table td {
     white-space: nowrap;
+    padding: 0.6rem 0.35rem;
+  }
+
+  .calendar-toggle {
+    padding: 0.55rem 0.85rem;
+  }
+
+  /* ── Configurações ─────────────────────────────────────────────────────── */
+
+  .settings-section {
+    margin-bottom: 2rem;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-account {
+    max-width: none;
+  }
+
+  .settings-card .btn-primary {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  /* ── Entrada ───────────────────────────────────────────────────────────── */
+
+  .auth-page {
+    align-items: flex-start;
+    padding: 2rem 1rem;
+  }
+
+  .auth-card {
+    padding: 1.5rem 1.25rem;
+    border-radius: var(--radius-lg);
+  }
+
+  /* ── Aterrissagem ──────────────────────────────────────────────────────── */
+
+  .landing-top {
+    padding: 0.75rem 1rem;
+  }
+
+  .landing-top .brand-name {
+    display: none;
+  }
+
+  .landing-main {
+    padding: 2.25rem 1.125rem 3rem;
+  }
+
+  .landing-cta .landing-btn {
+    flex: 1 1 10rem;
+  }
+
+  .landing-figure {
+    padding: 0.75rem;
+  }
+
+  .landing-grid {
+    margin-top: 3rem;
+  }
+
+  .landing-start {
+    margin-top: 2.5rem;
+    padding: 1.5rem 1.25rem;
   }
 
   /* ── Árvore ────────────────────────────────────────────────────────────── */
@@ -2171,21 +3589,16 @@ button:disabled {
    */
   .tree-panel-button,
   .tree-panel-label {
-    font-size: 11px;
-    padding: 5px 8px;
+    font-size: 12px;
+    padding: 6px 11px;
   }
 
   .tree-legend {
     display: none;
   }
 
-  .react-flow__controls {
-    transform: scale(0.9);
-    transform-origin: bottom left;
-  }
-
   /*
-   * O card de detalhe vira folha de baixo: uma coluna de 352px encostada na
+   * O card de detalhe vira folha de baixo: uma coluna de 360px encostada na
    * direita cobriria a tela inteira do celular e ainda pareceria uma gaveta
    * lateral pela metade.
    */
@@ -2194,15 +3607,30 @@ button:disabled {
     left: 0;
     width: auto;
     max-width: none;
-    max-height: 78dvh;
+    max-height: 80dvh;
     border-left: none;
     border-top: 1px solid var(--border);
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 -8px 32px rgb(0 0 0 / 0.28);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25);
+    animation: slide-in-up 0.26s var(--ease);
+  }
+
+  /* A alça avisa que é uma folha — um gesto que o celular já ensinou. */
+  .person-detail-panel::before {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: 2.5rem;
+    height: 4px;
+    margin-left: -1.25rem;
+    border-radius: 999px;
+    background: var(--border-strong);
+    z-index: 2;
   }
 
   .pd-scroll {
-    padding: 1.25rem 1rem 0.75rem;
+    padding: 1.5rem 1rem 0.75rem;
   }
 
   .pd-footer {
@@ -2210,11 +3638,23 @@ button:disabled {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
+  .pd-edit {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9375rem;
+  }
+
   .pd-close {
-    width: 34px;
-    height: 34px;
-    top: 0.5rem;
-    right: 0.5rem;
+    width: 36px;
+    height: 36px;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+
+  .pd-relative {
+    min-height: 48px;
   }
 
   .only-wide {

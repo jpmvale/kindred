@@ -1,17 +1,10 @@
 import { useState } from 'react';
-import { Outlet, useLoaderData, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLoaderData, useLocation } from 'react-router-dom';
 import type { AuthUser } from '@kindred/types';
 import Sidebar from './components/Sidebar';
-
-function MenuIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="3" y1="6" x2="21" y2="6"/>
-      <line x1="3" y1="12" x2="21" y2="12"/>
-      <line x1="3" y1="18" x2="21" y2="18"/>
-    </svg>
-  );
-}
+import { NAV_ITEMS, initials } from './nav';
+import { BrandMark } from './components/Brand';
+import { MenuIcon } from './components/icons';
 
 /**
  * A moldura de todas as telas menos `/setup`/`/login`/`/register`. Só busca o
@@ -23,6 +16,10 @@ function MenuIcon() {
  * sobre o conteúdo, aberta pelo botão da barra de topo. Os dois estados são
  * separados de propósito — recolher e abrir são gestos de telas diferentes, e
  * misturá-los num booleano só faria a gaveta nascer meio aberta.
+ *
+ * No celular a navegação do dia a dia é a **barra de abas** embaixo (ADR-030):
+ * trocar de tela com o polegar, sem abrir gaveta. A gaveta continua para o que é
+ * de conta — quem está logado, tema e sair.
  */
 export default function AppLayout() {
   const { user } = useLoaderData() as { user: AuthUser };
@@ -51,9 +48,21 @@ export default function AppLayout() {
           aria-label="Abrir menu"
           aria-expanded={navOpen}
         >
-          <MenuIcon />
+          <MenuIcon size={22} />
         </button>
-        <span className="app-topbar-brand">Kindred</span>
+        <Link to="/people" className="app-topbar-title" aria-label="kindred — início">
+          <BrandMark size={28} />
+          <span>kindred</span>
+        </Link>
+        <button
+          type="button"
+          className="app-topbar-avatar"
+          onClick={() => setNavOpen(true)}
+          aria-label={`Conta de ${user.name}`}
+          title={user.name}
+        >
+          {initials(user.name)}
+        </button>
       </header>
 
       {navOpen && (
@@ -75,6 +84,21 @@ export default function AppLayout() {
       <main className="app-main">
         <Outlet />
       </main>
+
+      <nav className="app-tabbar" aria-label="Navegação rápida">
+        {NAV_ITEMS.map(({ to, shortLabel, Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) => `app-tab${isActive ? ' is-active' : ''}`}
+          >
+            <span className="app-tab-icon">
+              <Icon size={22} />
+            </span>
+            <span className="app-tab-label">{shortLabel}</span>
+          </NavLink>
+        ))}
+      </nav>
     </div>
   );
 }

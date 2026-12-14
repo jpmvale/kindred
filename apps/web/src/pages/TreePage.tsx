@@ -30,6 +30,7 @@ import {
 } from './tree-layout';
 import { relationsOf } from './person-relations';
 import PersonDetailPanel from '../components/PersonDetailPanel';
+import { TreeIcon } from '../components/icons';
 import { parsePartialDate } from '../date';
 
 // ─── Person node ──────────────────────────────────────────────────────────────
@@ -96,7 +97,7 @@ function PersonNode({ data }: NodeProps) {
                       ? 'var(--primary)'
                       : 'var(--tree-node-border)'
           }`,
-          borderRadius: 12,
+          borderRadius: 14,
           boxShadow: d.isHovered
             ? 'var(--tree-shadow-hover)'
             : d.isParentOfHovered
@@ -155,12 +156,12 @@ function PersonNode({ data }: NodeProps) {
             title={d.parentsExpanded ? 'Recolher pais' : 'Expandir pais'}
             style={{
               position: 'absolute',
-              top: -8,
+              top: -10,
               left: '50%',
               transform: 'translateX(-50%)',
               zIndex: 3,
-              width: 18,
-              height: 18,
+              width: 20,
+              height: 20,
               borderRadius: 999,
               border: '1px solid var(--tree-btn-parents-border)',
               background: 'var(--tree-btn-parents-bg)',
@@ -195,12 +196,12 @@ function PersonNode({ data }: NodeProps) {
             title={d.sideDownExpanded ? 'Recolher laterais e descendentes' : 'Expandir laterais e descendentes'}
             style={{
               position: 'absolute',
-              right: -8,
+              right: -10,
               top: '50%',
               transform: 'translateY(-50%)',
               zIndex: 3,
-              width: 18,
-              height: 18,
+              width: 20,
+              height: 20,
               borderRadius: 999,
               border: '1px solid var(--tree-btn-side-border)',
               background: 'var(--tree-btn-side-bg)',
@@ -502,17 +503,8 @@ function TreeContent() {
   if (empty) {
     return (
       <div className="tree-empty">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="8" y="2" width="8" height="5" rx="1"/>
-          <rect x="1" y="15" width="8" height="5" rx="1"/>
-          <rect x="15" y="15" width="8" height="5" rx="1"/>
-          <line x1="12" y1="7" x2="12" y2="12"/>
-          <line x1="12" y1="12" x2="5" y2="12"/>
-          <line x1="12" y1="12" x2="19" y2="12"/>
-          <line x1="5" y1="12" x2="5" y2="15"/>
-          <line x1="19" y1="12" x2="19" y2="15"/>
-        </svg>
-        <p style={{ margin: 0 }}>Nenhuma pessoa cadastrada</p>
+        <span className="empty-state-icon"><TreeIcon size={28} /></span>
+        <p>Nenhuma pessoa cadastrada</p>
       </div>
     );
   }
@@ -521,7 +513,7 @@ function TreeContent() {
     // Preenche a moldura em vez de medir a viewport: no celular a barra de topo
     // come uma faixa, e `100vh` empurraria os controles da árvore para fora da
     // tela. Quem dá a altura é o `.app-main`, que é `position: relative`.
-    <div className="tree-viewport">
+    <div className={`tree-viewport${selectedRelations ? ' has-detail' : ''}`}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -540,7 +532,7 @@ function TreeContent() {
         onNodeClick={(_, node) => node.type === 'person' && setSelectedPersonId(node.id)}
         onPaneClick={() => setSelectedPersonId(null)}
       >
-        <Controls showInteractive={false} style={{ boxShadow: 'var(--shadow-panel)', borderRadius: 8 }} />
+        <Controls showInteractive={false} />
 
         <Panel position="top-right">
           <div className="tree-panel-stack">
@@ -549,7 +541,10 @@ function TreeContent() {
               onClick={handleExpandAllRelationships}
               title="Abrir todos os relacionamentos"
             >
-              Abrir todos<span className="only-wide"> relacionamentos</span>
+              <TreeIcon size={15} />
+              <span>
+                Abrir todos<span className="only-wide"> relacionamentos</span>
+              </span>
             </button>
             <label className="tree-panel-label">
               <input

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { DownloadIcon, UploadIcon } from './icons';
 import type { BackupCounts } from '@kindred/types';
 import { backupApi } from '../api/backup';
 import { errorMessage, isConflict } from '../api-error';
@@ -126,98 +127,101 @@ export default function BackupSettings() {
     <section className="settings-section">
       <h2 className="settings-section-title">Backup</h2>
 
-      <div className="form-card" style={{ marginBottom: '1rem' }}>
-        <h3 style={{ marginTop: 0 }}>Exportar</h3>
-        <p style={{ color: 'var(--muted)' }}>
-          Baixa uma cópia completa do banco — pessoas, uniões, locais e fotos — num
-          arquivo JSON. É o mesmo formato que o <code>pnpm db:backup</code> gera.
-        </p>
-        <button className="btn-primary" onClick={handleExport} disabled={exporting}>
-          {exporting ? 'Baixando…' : 'Baixar backup'}
-        </button>
-        {exportError && <p className="field-error">{exportError}</p>}
-      </div>
-
-      <div className="form-card">
-        <h3 style={{ marginTop: 0 }}>Importar</h3>
-        <p style={{ color: 'var(--muted)' }}>
-          Escolha um arquivo de backup para restaurar. Isto{' '}
-          <strong>substitui os dados atuais</strong> pelo conteúdo do arquivo.
-        </p>
-
-        <div className="form-group">
-          <label htmlFor="backup-arquivo">Arquivo de backup</label>
-          <input
-            id="backup-arquivo"
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleFileChange}
-            disabled={restoring}
-          />
+      <p className="settings-section-hint">
+        Uma cópia completa da sua árvore num arquivo — para guardar, ou para levar a outra conta.
+      </p>
+      <div className="settings-grid">
+        <div className="form-card settings-card">
+          <div className="settings-card-head">
+            <span className="settings-card-icon" aria-hidden="true"><DownloadIcon size={20} /></span>
+            <h3>Exportar</h3>
+          </div>
+          <p className="settings-card-text">
+            Baixa uma cópia completa do banco — pessoas, uniões, locais e fotos — num
+            arquivo JSON. É o mesmo formato que o <code>pnpm db:backup</code> gera.
+          </p>
+          <button className="btn-primary btn-with-icon" onClick={handleExport} disabled={exporting}>
+            <DownloadIcon size={18} />
+            {exporting ? 'Baixando…' : 'Baixar backup'}
+          </button>
+          {exportError && <p className="field-error">{exportError}</p>}
         </div>
 
-        {parseError && <p className="field-error">{parseError}</p>}
-
-        {fileName && !parseError && (
-          <p style={{ marginTop: '0.75rem' }}>
-            <strong>{fileName}</strong>
-            {fileCounts && <> — {summarize(fileCounts)}</>}
-          </p>
-        )}
-
-        {confirmMessage && (
-          <div
-            style={{
-              marginTop: '1rem',
-              padding: '1rem',
-              borderRadius: '0.5rem',
-              background: 'var(--danger-soft)',
-              color: 'var(--danger-text)',
-            }}
-          >
-            <p style={{ margin: '0 0 0.75rem' }}>{confirmMessage}</p>
-            <p style={{ margin: '0 0 0.75rem' }}>
-              Restaurar vai apagar tudo que está no banco agora e colocar o
-              conteúdo do arquivo no lugar. Não tem como desfazer.
-            </p>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                className="btn-danger"
-                onClick={() => handleRestore(true)}
-                disabled={restoring}
-              >
-                {restoring ? 'Restaurando…' : 'Apagar e restaurar'}
-              </button>
-              <button
-                className="btn-ghost"
-                onClick={() => setConfirmMessage(null)}
-                disabled={restoring}
-              >
-                Cancelar
-              </button>
-            </div>
+        <div className="form-card settings-card">
+          <div className="settings-card-head">
+            <span className="settings-card-icon" aria-hidden="true"><UploadIcon size={20} /></span>
+            <h3>Importar</h3>
           </div>
-        )}
-
-        {restoreError && <p className="field-error">{restoreError}</p>}
-
-        {restoreResult && (
-          <p style={{ marginTop: '0.75rem', color: 'var(--primary)' }}>
-            Restaurado: {summarize(restoreResult)}. Recarregando…
+          <p className="settings-card-text">
+            Escolha um arquivo de backup para restaurar. Isto{' '}
+            <strong>substitui os dados atuais</strong> pelo conteúdo do arquivo.
           </p>
-        )}
 
-        {!!payload && !confirmMessage && !restoreResult && (
-          <button
-            className="btn-primary"
-            style={{ marginTop: '1rem' }}
-            onClick={() => handleRestore(false)}
-            disabled={restoring || !!parseError}
-          >
-            {restoring ? 'Restaurando…' : 'Restaurar'}
-          </button>
-        )}
+          <div className="form-group">
+            <label htmlFor="backup-arquivo">Arquivo de backup</label>
+            <input
+              id="backup-arquivo"
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              disabled={restoring}
+            />
+          </div>
+
+          {parseError && <p className="field-error">{parseError}</p>}
+
+          {fileName && !parseError && (
+            <p className="backup-file">
+              <strong>{fileName}</strong>
+              {fileCounts && <> — {summarize(fileCounts)}</>}
+            </p>
+          )}
+
+          {confirmMessage && (
+            <div className="danger-box" role="alert">
+              <p>{confirmMessage}</p>
+              <p>
+                Restaurar vai apagar tudo que está no banco agora e colocar o
+                conteúdo do arquivo no lugar. Não tem como desfazer.
+              </p>
+              <div className="danger-box-actions">
+                <button
+                  className="btn-danger"
+                  onClick={() => handleRestore(true)}
+                  disabled={restoring}
+                >
+                  {restoring ? 'Restaurando…' : 'Apagar e restaurar'}
+                </button>
+                <button
+                  className="btn-ghost"
+                  onClick={() => setConfirmMessage(null)}
+                  disabled={restoring}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {restoreError && <p className="field-error">{restoreError}</p>}
+
+          {restoreResult && (
+            <p className="success-text">
+              Restaurado: {summarize(restoreResult)}. Recarregando…
+            </p>
+          )}
+
+          {!!payload && !confirmMessage && !restoreResult && (
+            <button
+              className="btn-primary backup-restore"
+              onClick={() => handleRestore(false)}
+              disabled={restoring || !!parseError}
+            >
+              {restoring ? 'Restaurando…' : 'Restaurar'}
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );
