@@ -89,6 +89,20 @@ export interface NodeData {
   parentsExpanded: boolean;
   onToggleParents: (personId: string) => void;
   hasSideDown: boolean;
+  /**
+   * Quantos parentes de sangue o botão lateral traria — irmãos, tios, primos e a
+   * descendência deles que ainda não estão desenhados. É o número do botão: numa
+   * família de nove tios, saber que "↔" abre 40 pessoas muda a decisão de abrir.
+   */
+  hiddenSideDownCount: number;
+  /** Pai e mãe cadastrados que ainda não estão desenhados (0, 1 ou 2). */
+  hiddenParentsCount: number;
+  /**
+   * Em que fileira da pilha de irmãos a pessoa ficou: 0 é a fileira da
+   * geração; 1 e 2 são as de baixo, numa família grande (ADR-031). A linha de
+   * filiação de quem está embaixo desce pelo vão ao lado da coluna.
+   */
+  stackRow: number;
   sideDownExpanded: boolean;
   onToggleSideDown: (personId: string) => void;
   isHovered: boolean;
@@ -330,7 +344,7 @@ export function computeLayout({
   onToggleParents,
   onToggleSideDown,
 }: LayoutOptions): { nodes: Node[]; edges: Edge[]; familyGroups: FamilyGroup[] } {
-  const { people, inLawIds } = buildVisiblePeople(
+  const { people: visiblePeople, inLawIds } = buildVisiblePeople(
     allPeople,
     expandedParents,
     expandedSideDown,
@@ -346,7 +360,15 @@ export function computeLayout({
       allChildrenOf.get(pid)!.add(p.id);
     }
   }
-  const visibleIds = new Set(people.map((p) => p.id));
+  const visibleIds = new Set(visiblePeople.map((p) => p.id));
+  // Famílias grandes: os irmãos "folha" (sem cônjuge nem filho desenhados) de
+  // uma fileira longa vão para fileiras de baixo, em colunas (ADR-031). Quem
+  // empilha sai do layout inteiro — dagre, casais, espaçamento — e volta no fim,
+  // pendurado na coluna de um irmão que ficou.
+  const stacks = planStacks(visiblePeople, visibleIds, allChildrenOf, includeSpouses ? collectUnions(allPeople) : []);
+  const riderIds = new Set(stacks.flatMap((stack) => stack.riders));
+  const people = visiblePeople.filter((p) => !riderIds.has(p.id));
+  const layoutIds = new Set(people.map((p) => p.id));
   const hiddenInSubtreeCache = new Map<string, boolean>();
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
@@ -370,7 +392,7 @@ export function computeLayout({
       [p.fatherId, EDGE_PREFIX.father],
       [p.motherId, EDGE_PREFIX.mother],
     ] as const) {
-      if (!parentId || !visibleIds.has(parentId)) continue;
+      if (!parentId || !layoutIds.has(parentId)) continue;
       // Filiação vale para todo mundo, inclusive o cônjuge: é dela que sai o
       // rank do sogro, uma geração acima. Quem não tem filiação visível fica
       // solto no topo e é o `placeCouples` que o traz para a altura do par.
@@ -379,6 +401,23 @@ export function computeLayout({
         id: `${prefix}${parentId}-${p.id}`,
         source: parentId,
         target: p.id,
+        type: 'smoothstep',
+        style: parentEdgeStyle(prefix, false),
+      });
+    }
+  }
+
+  for (const riderId of riderIds) {
+    const rider = allPeopleById.get(riderId)!;
+    for (const [parentId, prefix] of [
+      [rider.fatherId, EDGE_PREFIX.father],
+      [rider.motherId, EDGE_PREFIX.mother],
+    ] as const) {
+      if (!parentId || !layoutIds.has(parentId)) continue;
+      edges.push({
+        id: `${prefix}${parentId}-${riderId}`,
+        source: parentId,
+        target: riderId,
         type: 'smoothstep',
         style: parentEdgeStyle(prefix, false),
       });
@@ -436,8 +475,8 @@ export function computeLayout({
 
   // Regras direcionais: lado paterno cresce para direita, lado materno para esquerda.
   if (central) {
-    const fatherId = central.fatherId && visibleIds.has(central.fatherId) ? central.fatherId : null;
-    const motherId = central.motherId && visibleIds.has(central.motherId) ? central.motherId : null;
+    const fatherId = central.fatherId && layoutIds.has(central.fatherId) ? central.fatherId : null;
+    const motherId = central.motherId && layoutIds.has(central.motherId) ? central.motherId : null;
 
     if (fatherId) {
       const pos = layoutPos.get(fatherId);
@@ -497,7 +536,7 @@ export function computeLayout({
   }
 
   const unions = includeSpouses ? collectUnions(allPeople).filter(
-    (u) => visibleIds.has(u.aId) && visibleIds.has(u.bId),
+    (u) => layoutIds.has(u.aId) && layoutIds.has(u.bId),
   ) : [];
   // O que o layout trata como casal é mais que a união registrada: quem tem um
   // filho em comum também anda junto (ADR-022). Na base real, **todos** os 54
@@ -506,7 +545,7 @@ export function computeLayout({
   // um lado, e o filho ficava embaixo de um só (7163 px separavam os pais da
   // pessoa central). A união segue sendo o único dado que vira linha desenhada:
   // co-parentalidade posiciona, não inventa vínculo.
-  const couples = [...unions, ...coParentLinks(people, visibleIds, unions)];
+  const couples = [...unions, ...coParentLinks(people, layoutIds, unions)];
 
   // Casais primeiro, espaçamento depois: o passe seguinte trata o casal como um
   // bloco só, senão ele enfiaria alguém entre os dois.
@@ -520,17 +559,19 @@ export function computeLayout({
   // parente mais próximo por dentro, ADR-020); `packFamilies` decide as
   // posições, tratando cada família como bloco rígido e medindo a distância
   // entre famílias pelo contorno da descendência inteira (ADR-022).
-  spreadRanks(layoutPos, coupleBlocks, allChildrenOf, visibleIds, distanceOf, blockGapRule(nodeGap), centralX);
+  spreadRanks(layoutPos, coupleBlocks, allChildrenOf, layoutIds, distanceOf, blockGapRule(nodeGap), centralX);
   packFamilies(
     layoutPos,
     coupleBlocks,
     allPeopleById,
     allChildrenOf,
-    visibleIds,
+    layoutIds,
     inLawIds,
     nodeGap,
   );
-  const familyGroups = buildFamilyGroups(people, layoutPos);
+  resolveOverlaps(layoutPos);
+  const stackRowOf = placeStacks(stacks, layoutPos);
+  const familyGroups = buildFamilyGroups(visiblePeople, layoutPos);
 
   // As arestas de união saem depois do layout porque quem é fonte e quem é alvo
   // depende de quem ficou à esquerda.
@@ -570,7 +611,7 @@ export function computeLayout({
     return result;
   }
 
-  const nodes: Node[] = people.map((p) => {
+  const nodes: Node[] = visiblePeople.map((p) => {
     const n = layoutPos.get(p.id);
     const hasParents = Boolean(p.fatherId || p.motherId);
 
@@ -603,6 +644,13 @@ export function computeLayout({
       }
     }
 
+    const hiddenSideDownCount = hasSideDown
+      ? countHidden(sideDownReach(p.id, allPeopleById, allChildrenOf), visibleIds)
+      : 0;
+    const hiddenParentsCount = [p.fatherId, p.motherId].filter(
+      (pid) => pid && allPeopleById.has(pid) && !visibleIds.has(pid),
+    ).length;
+
     const data: NodeData = {
       id: p.id,
       name: p.name,
@@ -617,6 +665,9 @@ export function computeLayout({
       parentsExpanded: expandedParents.has(p.id),
       onToggleParents,
       hasSideDown,
+      hiddenSideDownCount,
+      hiddenParentsCount,
+      stackRow: stackRowOf.get(p.id) ?? 0,
       sideDownExpanded: expandedSideDown.has(p.id),
       onToggleSideDown,
       isHovered: false,
@@ -634,6 +685,212 @@ export function computeLayout({
   });
 
   return { nodes, edges, familyGroups };
+}
+
+/**
+ * A rede de segurança contra card em cima de card (ADR-031). O empacotamento
+ * por família (ADR-022) zera as sobreposições nos casos que os testes cobrem,
+ * mas na base real com "Abrir tudo" ainda sobravam onze pares — sogros e tios-avós
+ * pousando no mesmo lugar. Aqui cada geração é corrigida com o mesmo PAVA do
+ * alinhamento (`solvePositions`): todo mundo quer ficar onde está, a distância
+ * mínima é `MIN_GAP`, e só quem está apertado se mexe — dividindo o aperto
+ * para os dois lados, sem trocar a ordem de ninguém.
+ */
+function resolveOverlaps(layoutPos: Positions) {
+  const rows = new Map<number, string[]>();
+  for (const [id, pos] of layoutPos) {
+    const y = Math.round(pos.y);
+    if (!rows.has(y)) rows.set(y, []);
+    rows.get(y)!.push(id);
+  }
+  for (const ids of rows.values()) {
+    if (ids.length < 2) continue;
+    ids.sort((a, b) => layoutPos.get(a)!.x - layoutPos.get(b)!.x || a.localeCompare(b));
+    const tight = ids.some((id, i) => i > 0 && layoutPos.get(id)!.x - layoutPos.get(ids[i - 1])!.x < MIN_GAP - 0.5);
+    if (!tight) continue;
+    const centers = solvePositions(
+      ids.map((id) => ({ desired: layoutPos.get(id)!.x, weight: 1 })),
+      ids.slice(1).map(() => MIN_GAP),
+    );
+    ids.forEach((id, i) => {
+      layoutPos.get(id)!.x = centers[i];
+    });
+  }
+}
+
+// ─── Pilhas de irmãos (ADR-031) ───────────────────────────────────────────────
+
+/**
+ * A partir de quantas pessoas desenhadas a árvore empilha irmãos. Abaixo disso
+ * a família cabe em fileira e fica mais fácil de ler assim — pilha é remédio
+ * para largura, e família pequena não tem esse problema.
+ */
+export const STACK_MIN_VISIBLE = 25;
+/** Quantos irmãos folha, numa família só, fazem valer a pena empilhar. */
+export const STACK_MIN_LEAVES = 4;
+/** Distância vertical entre uma fileira da pilha e a próxima. */
+export const STACK_ROW_H = NODE_H + 34;
+
+export interface SiblingStack {
+  /** Os irmãos que ficam na fileira da geração e dão as colunas, na ordem de nascimento. */
+  heads: string[];
+  /** Os que descem, na ordem de nascimento; preenchem fileira por fileira. */
+  riders: string[];
+  rows: number;
+}
+
+function birthKey(p: Person): string {
+  return p.birthDate ?? '9999';
+}
+
+/**
+ * Quais famílias empilham e como. Só irmãos **folha** empilham — sem cônjuge e
+ * sem filho desenhados —, porque não há nada pendurado neles: quem tem família
+ * fica na fileira, onde o alinhamento de gerações (ADR-021) precisa dele. A
+ * pessoa central nunca desce.
+ */
+export function planStacks(
+  people: Person[],
+  visibleIds: Set<string>,
+  childrenOf: Map<string, Set<string>>,
+  unions: { aId: string; bId: string }[],
+): SiblingStack[] {
+  if (people.length < STACK_MIN_VISIBLE) return [];
+  const partnered = new Set<string>();
+  for (const u of unions) {
+    if (visibleIds.has(u.aId) && visibleIds.has(u.bId)) {
+      partnered.add(u.aId);
+      partnered.add(u.bId);
+    }
+  }
+  const isLeaf = (p: Person) =>
+    !partnered.has(p.id) && ![...(childrenOf.get(p.id) ?? [])].some((c) => visibleIds.has(c));
+
+  const families = new Map<string, Person[]>();
+  for (const p of people) {
+    const visibleParent = [p.fatherId, p.motherId].some((id) => id && visibleIds.has(id));
+    if (!visibleParent || !isLeaf(p)) continue;
+    const key = personalFamilyKey(p);
+    if (!families.has(key)) families.set(key, []);
+    families.get(key)!.push(p);
+  }
+
+  const stacks: SiblingStack[] = [];
+  for (const leaves of families.values()) {
+    if (leaves.length < STACK_MIN_LEAVES) continue;
+    const rows = leaves.length >= 6 ? 3 : 2;
+    const cols = Math.ceil(leaves.length / rows);
+    const ordered = [...leaves].sort((a, b) => birthKey(a).localeCompare(birthKey(b)));
+    // A pessoa central fica em cima: entra no lugar do último da primeira fileira.
+    const centralIndex = ordered.findIndex((p) => p.isCentralUser);
+    if (centralIndex >= cols) {
+      const [central] = ordered.splice(centralIndex, 1);
+      ordered.splice(cols - 1, 0, central);
+    }
+    stacks.push({
+      heads: ordered.slice(0, cols).map((p) => p.id),
+      riders: ordered.slice(cols).map((p) => p.id),
+      rows,
+    });
+  }
+  return stacks;
+}
+
+/**
+ * Pendura cada pilha nas colunas dos irmãos que ficaram — fileira por fileira,
+ * da esquerda para a direita — e desce todas as gerações de baixo o quanto a
+ * pilha mais alta de cada geração pediu. Nada se sobrepõe: os de baixo dividem
+ * a coluna com um irmão de cima, e a geração seguinte desceu para abrir lugar.
+ */
+function placeStacks(stacks: SiblingStack[], layoutPos: Positions): Map<string, number> {
+  const rowOf = new Map<string, number>();
+  if (stacks.length === 0) return rowOf;
+  const extraRowsAtY = new Map<number, number>();
+
+  for (const stack of stacks) {
+    const columns = stack.heads
+      .map((id) => layoutPos.get(id))
+      .filter((pos): pos is { x: number; y: number } => Boolean(pos))
+      .sort((a, b) => a.x - b.x);
+    if (columns.length === 0) continue;
+    const y = columns[0].y;
+    let usedRows = 1;
+    stack.riders.forEach((riderId, i) => {
+      const row = 1 + Math.floor(i / columns.length);
+      const column = columns[i % columns.length];
+      layoutPos.set(riderId, { x: column.x, y: y + row * STACK_ROW_H });
+      rowOf.set(riderId, row);
+      usedRows = Math.max(usedRows, row + 1);
+    });
+    extraRowsAtY.set(y, Math.max(extraRowsAtY.get(y) ?? 0, usedRows - 1));
+  }
+
+  const riderIds = new Set(rowOf.keys());
+  const stackYs = [...extraRowsAtY.keys()].sort((a, b) => a - b);
+  for (const [id, pos] of layoutPos) {
+    if (riderIds.has(id)) continue;
+    let shift = 0;
+    for (const y of stackYs) if (pos.y > y + 1) shift += extraRowsAtY.get(y)! * STACK_ROW_H;
+    pos.y += shift;
+  }
+  // Os de baixo também descem junto com a própria geração, se houver pilha acima dela.
+  for (const id of riderIds) {
+    const pos = layoutPos.get(id)!;
+    const baseY = pos.y - rowOf.get(id)! * STACK_ROW_H;
+    let shift = 0;
+    for (const y of stackYs) if (baseY > y + 1) shift += extraRowsAtY.get(y)! * STACK_ROW_H;
+    pos.y += shift;
+  }
+  return rowOf;
+}
+
+/**
+ * Quem a expansão lateral de `id` alcança, com a mesma regra de
+ * `addSiblingsAndCousinBranches` em `buildVisiblePeople`: irmãos e a descendência
+ * deles; pais, avós, tios e a descendência dos tios. Sem cônjuges — o número do
+ * botão conta sangue, que é o que a expansão promete.
+ */
+export function sideDownReach(
+  id: string,
+  peopleById: Map<string, Person>,
+  childrenOf: Map<string, Set<string>>,
+): Set<string> {
+  const reach = new Set<string>();
+  const descend = (rootId: string) => {
+    const stack = [rootId];
+    while (stack.length) {
+      const current = stack.pop()!;
+      if (reach.has(current)) continue;
+      reach.add(current);
+      for (const child of childrenOf.get(current) ?? []) stack.push(child);
+    }
+  };
+  const person = peopleById.get(id);
+  if (!person) return reach;
+  for (const parentId of [person.fatherId, person.motherId]) {
+    if (!parentId) continue;
+    for (const siblingId of childrenOf.get(parentId) ?? []) {
+      if (siblingId !== id) descend(siblingId);
+    }
+    const parent = peopleById.get(parentId);
+    if (!parent) continue;
+    reach.add(parentId);
+    for (const grandParentId of [parent.fatherId, parent.motherId]) {
+      if (!grandParentId) continue;
+      reach.add(grandParentId);
+      for (const auntUncleId of childrenOf.get(grandParentId) ?? []) {
+        if (auntUncleId !== parentId) descend(auntUncleId);
+      }
+    }
+  }
+  reach.delete(id);
+  return reach;
+}
+
+function countHidden(ids: Set<string>, visibleIds: Set<string>): number {
+  let n = 0;
+  for (const id of ids) if (!visibleIds.has(id)) n++;
+  return n;
 }
 
 /**

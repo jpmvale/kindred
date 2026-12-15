@@ -981,6 +981,10 @@ medidos não há centro que preste, e o efeito silenciaria deixando tudo fora da
 defeito do BL-15. E o controle de enquadrar continua na barra do reactflow: quem **quiser** ver tudo,
 clica.
 
+> **Revisto pelo ADR-031.** O zoom continua intocado ao expandir, mas a viewport já não volta para a
+> pessoa central a cada clique: quem fica parado na tela é o card que foi expandido. O enquadramento
+> inicial também mudou — família pequena aparece inteira.
+
 ---
 
 ## ADR-026 — O card de detalhe é uma lista de pessoas, e clicar num parente leva a árvore até ele
@@ -1188,3 +1192,74 @@ classe; o que sobrou inline é o desenho da árvore, que já era assim (ADR-015)
 
 **Verificado** no navegador em 360, 375, 768, 1024 e 1280px, claro e escuro, tela a tela, com a base
 anonimizada do `packages/db/fixtures`; em nenhuma largura a página rola de lado.
+
+## ADR-031 — A árvore se move, acende a linhagem e empilha irmãos em família grande
+
+**Contexto.** Depois do ADR-030 o app inteiro tinha a cara nova, menos a árvore, que o ADR-030 deixou
+de fora de propósito. O pedido foi uma rodada completa nela: **fluida, dinâmica, e boa tanto para família
+com muitos irmãos e primos quanto para a pequena**. O que havia: cada mudança fazia o desenho saltar de
+uma vez e a tela voltar para a pessoa central; duas linhas por filho (uma do pai, uma da mãe), que numa
+família de oito irmãos viravam dezesseis curvas se cruzando; botões de 20px sem dizer o que abriam; e,
+com "Abrir todos" na base anonimizada, 18,6 mil px de largura e **onze pares de cards um em cima do
+outro** — defeito do layout que os testes sintéticos não pegavam.
+
+**Decisão.** O **onde** cada pessoa fica continua sendo do `tree-layout.ts` (ADRs 020–023), com duas
+peças novas no fim do pipeline; o resto é apresentação, em módulos puros ao lado da página:
+
+- **Linhas em barramento** (`tree-edges.ts`). Uma linha por filho, nascendo **entre o casal** (no "T"
+  com a linha de união, quando ela existe) e descendo até um barramento a 26px da base dos pais — a
+  mesma altura para todos os irmãos, então eles dividem a linha e a família vira um pente. O layout
+  continua devolvendo as arestas `ef-`/`em-` (os testes dele as conferem); a página as troca pelas de
+  exibição. As cores paterna/materna das linhas saíram: com uma linha por filho não há mais "a linha do
+  pai", e o lado já está na posição (mãe à esquerda, pai à direita, como diz a legenda).
+- **Movimento** (`tree-motion.ts`). Toda mudança de desenho é uma transição de 460ms
+  (`easeOutCubic`): quem já estava desliza para o lugar novo, quem é novo sai do card que foi expandido
+  e abre em leque. A viewport anda junto, na medida exata para **o card tocado não sair do lugar na
+  tela** — sem card de origem (filtros, abrir/recolher tudo), quem fica parada é a pessoa central. Ao
+  assentar, se a família nova nasceu fora da tela (no celular, os pais sobem para trás da busca), a tela
+  desliza o mínimo para mostrá-la. Quem sai, sai na hora — animar a saída deixaria no DOM, por meio
+  segundo, gente que o filtro acabou de tirar. `prefers-reduced-motion` desliga tudo isso.
+- **Linhagem acesa** (`tree-focus.ts`). Passar o mouse continua mostrando pais, filhos e cônjuges, cada
+  um com sua cor. Escolher alguém acende **todos** os ascendentes e descendentes dele e os cônjuges, e
+  apaga o resto (opacidade 0,32) — com quarenta primos, é o que mostra por onde a pessoa se liga ao
+  centro. A tela só se mexe se a pessoa escolhida ficar atrás do card de detalhe.
+- **Card novo**: avatar com anel na cor do sexo (a mesma do card de detalhe), faixa da mesma cor no pé
+  (de longe, é o que se vê), parentesco em selo, anos em algarismos tabulares. **Abaixo de 55% de zoom**
+  o card troca o detalhe pelo nome em 22px — de longe, só o nome se lê. Os botões de expandir ganharam
+  alvo de toque de ~40px e **a contagem do que abrem** ("↔ 44"): `sideDownReach` usa a mesma regra de
+  `buildVisiblePeople` para contar irmãos, tios, primos e descendência ainda escondidos. O botão de pais
+  só aparece se há pai ou mãe escondido (ou para recolher).
+- **Controles próprios**, no lugar da barra do reactflow: busca por nome (sem acento; quem não está
+  desenhado abre a árvore inteira e a tela vai até ele quando assentar), aproximar/afastar, ver tudo e
+  voltar para você; minimapa em tela de 1024px ou mais quando há mais de 20 pessoas. No celular, e no
+  desktop com o card de detalhe aberto, as opções viram um botão só.
+- **Enquadramento inicial**: família que cabe inteira num zoom de leitura (≥ 0,72) aparece inteira e
+  centralizada; a grande abre na pessoa central (ADR-025), em zoom 1 (0,8 no celular).
+
+**No layout, duas peças no fim do pipeline:**
+
+- **Pilha de irmãos** (`planStacks` + `placeStacks`). Com 25 pessoas desenhadas ou mais, uma família com
+  quatro ou mais filhos **folha** (sem cônjuge nem filho desenhados) empilha esses filhos em duas fileiras
+  (três, a partir de seis): os primeiros, por nascimento, ficam na fileira da geração e dão as colunas;
+  os outros descem, cada um na coluna de um irmão de cima, e todas as gerações abaixo descem o quanto a
+  pilha mais alta pediu. Os de baixo saem do layout inteiro (dagre, casais, `packFamilies`) e voltam no
+  fim — quem tem família pendurada nunca empilha, então o alinhamento de gerações (ADR-021) não perde
+  ninguém. A linha de quem está embaixo desce pelo vão ao lado da coluna. A pessoa central nunca desce.
+  Abaixo de 25 pessoas nada empilha: família pequena cabe em fileira e se lê melhor assim.
+- **Rede contra sobreposição** (`resolveOverlaps`), antes das pilhas: cada geração passa pelo mesmo
+  PAVA do alinhamento (`solvePositions`), com todo mundo querendo ficar onde está e `MIN_GAP` de
+  distância mínima. Só quem está apertado se mexe, dividindo o aperto para os dois lados, sem trocar
+  ninguém de ordem.
+
+**Consequências.** `NodeData` ganhou `hiddenSideDownCount`, `hiddenParentsCount` e `stackRow`;
+`FamilyGroup.stem` continua calculado, mas a chave que descia do casal virou a própria linha de filiação.
+Hover e linhagem são lidos de um contexto React pelos cards e linhas, e não mais gravados em `data` de
+cada nó — passar o mouse já não reescreve o array de nós. Nenhum teste antigo mudou de expectativa.
+
+**Verificado** com 27 testes novos (pilhas, contagem, linhas, movimento, linhagem) e os 231 antigos
+verdes; medido em `computeLayout` com "Abrir todos": base anonimizada de **11 pares sobrepostos para 0**
+e de 18,6 mil para 11,6 mil px de largura (na ordem do fixture; na ordem da API, que muda o desempate do
+dagre, 16,9 → 16,4 mil). No navegador, com três famílias — 7 pessoas, 107 sintéticas com nove tios de
+cada lado e a anonimizada de 141 — em 360, 768, 1024 e 1280px, claro e escuro: sem erro no console e sem
+rolagem lateral em nenhuma.
+

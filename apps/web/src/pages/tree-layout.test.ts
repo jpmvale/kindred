@@ -6,6 +6,9 @@ import {
   FAMILY_GAP,
   NODE_H,
   NODE_W,
+  STACK_ROW_H,
+  planStacks,
+  sideDownReach,
   viewportTarget,
   type NodeData,
 } from './tree-layout';
@@ -608,5 +611,134 @@ describe('viewportTarget — para onde a tela olha (ADR-025)', () => {
 
   it('sem nó nenhum, não inventa ponto', () => {
     expect(viewportTarget([])).toBeNull();
+  });
+});
+
+// ─── Família grande: pilhas de irmãos e contagem do botão lateral (ADR-031) ──
+
+/**
+ * Avós com nove filhos; cada filho casado, com seis filhos solteiros — gente o
+ * bastante para a árvore empilhar os primos.
+ */
+function famíliaGrande() {
+  const avô = pessoa('avô', { sex: 'MALE' });
+  const avó = pessoa('avó', { sex: 'FEMALE' });
+  casar(avô, avó, 'u-avós');
+  const todos: Person[] = [avô, avó];
+  for (let t = 0; t < 9; t++) {
+    const tio = pessoa(`tio${t}`, { sex: 'MALE', fatherId: 'avô', motherId: 'avó', birthDate: `19${60 + t}-01-01` });
+    const tia = pessoa(`tia${t}`, { sex: 'FEMALE' });
+    casar(tio, tia, `u-${t}`);
+    todos.push(tio, tia);
+    for (let p = 0; p < 6; p++) {
+      todos.push(
+        pessoa(`primo${t}-${p}`, {
+          fatherId: tio.id,
+          motherId: tia.id,
+          birthDate: `19${90 + p}-01-01`,
+          isCentralUser: t === 0 && p === 5,
+        }),
+      );
+    }
+  }
+  return todos;
+}
+
+function semSobreposição(nodes: Node[]) {
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i].position;
+      const b = nodes[j].position;
+      const encosta = Math.abs(a.x - b.x) < NODE_W && Math.abs(a.y - b.y) < NODE_H;
+      expect(encosta, `${nodes[i].id} × ${nodes[j].id}`).toBe(false);
+    }
+  }
+}
+
+describe('pilhas de irmãos', () => {
+  const tudo = (todos: Person[]) =>
+    layout(todos, {
+      paisAbertos: todos.filter((p) => p.fatherId).map((p) => p.id),
+      ladosAbertos: todos.filter((p) => p.fatherId).map((p) => p.id),
+    });
+
+  it('em família pequena ninguém empilha', () => {
+    const { nodes } = layout(família().todos);
+    expect(nodes.every((n) => dados(n).stackRow === 0)).toBe(true);
+  });
+
+  it('em família grande, seis primos viram duas colunas de três, sem sobrepor ninguém', () => {
+    const { nodes } = tudo(famíliaGrande());
+    const primos = nodes.filter((n) => n.id.startsWith('primo1-'));
+    expect(primos.map((n) => dados(n).stackRow).sort()).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(new Set(primos.map((n) => n.position.x)).size).toBe(2);
+    semSobreposição(nodes);
+  });
+
+  it('quem desce fica na coluna de um irmão de cima, uma fileira abaixo da outra', () => {
+    const { nodes } = tudo(famíliaGrande());
+    const primos = nodes.filter((n) => n.id.startsWith('primo2-'));
+    const topo = primos.find((n) => dados(n).stackRow === 0)!;
+    const embaixo = primos.filter((n) => n.position.x === topo.position.x);
+    expect(embaixo.map((n) => n.position.y - topo.position.y).sort((a, b) => a - b)).toEqual([
+      0,
+      STACK_ROW_H,
+      STACK_ROW_H * 2,
+    ]);
+  });
+
+  it('a pessoa central nunca desce na pilha', () => {
+    const { nodes } = tudo(famíliaGrande());
+    expect(dados(nó(nodes, 'primo0-5')).stackRow).toBe(0);
+  });
+
+  it('o casal continua em cima da fileira de cima dos filhos', () => {
+    const { nodes } = tudo(famíliaGrande());
+    const casal = (nó(nodes, 'tio3').position.x + nó(nodes, 'tia3').position.x) / 2;
+    const cima = nodes.filter((n) => n.id.startsWith('primo3-') && dados(n).stackRow === 0);
+    const meio = cima.reduce((acc, n) => acc + n.position.x, 0) / cima.length;
+    expect(Math.abs(casal - meio)).toBeLessThan(PASSO / 2 + 1);
+  });
+
+  it('planStacks só empilha folhas: quem tem cônjuge fica na fileira', () => {
+    const todos = famíliaGrande();
+    const visíveis = new Set(todos.map((p) => p.id));
+    const filhos = new Map<string, Set<string>>();
+    for (const p of todos) {
+      for (const pai of [p.fatherId, p.motherId]) {
+        if (!pai) continue;
+        if (!filhos.has(pai)) filhos.set(pai, new Set());
+        filhos.get(pai)!.add(p.id);
+      }
+    }
+    const pilhas = planStacks(todos, visíveis, filhos, [{ aId: 'primo4-0', bId: 'tia0' }]);
+    const descem = new Set(pilhas.flatMap((p) => p.riders));
+    expect(descem.has('primo4-0')).toBe(false);
+    // Os tios são casados e têm filhos: nenhum deles empilha.
+    expect([...descem].some((id) => id.startsWith('tio'))).toBe(false);
+  });
+});
+
+describe('contagem do botão lateral', () => {
+  it('diz quantos irmãos, tios e primos a expansão traria', () => {
+    const avô = pessoa('avô');
+    const pai = pessoa('pai', { fatherId: 'avô' });
+    const tio = pessoa('tio', { fatherId: 'avô' });
+    const primo = pessoa('primo', { fatherId: 'tio' });
+    const eu = pessoa('eu', { isCentralUser: true, fatherId: 'pai' });
+    const irmã = pessoa('irmã', { fatherId: 'pai' });
+    const sobrinho = pessoa('sobrinho', { fatherId: 'irmã' });
+    const { nodes } = layout([avô, pai, tio, primo, eu, irmã, sobrinho]);
+    // Escondidos para o lado de "eu": pai, avô, tio, primo, irmã e sobrinho.
+    expect(dados(nó(nodes, 'eu')).hiddenSideDownCount).toBe(6);
+    expect(dados(nó(nodes, 'eu')).hiddenParentsCount).toBe(1);
+  });
+
+  it('sideDownReach não conta a própria pessoa', () => {
+    const pai = pessoa('pai');
+    const eu = pessoa('eu', { fatherId: 'pai' });
+    const porId = new Map([pai, eu].map((p) => [p.id, p]));
+    const filhos = new Map([['pai', new Set(['eu'])]]);
+    expect([...sideDownReach('eu', porId, filhos)]).toEqual(['pai']);
   });
 });
