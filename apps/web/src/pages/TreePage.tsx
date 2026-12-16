@@ -897,10 +897,10 @@ function TreeContent() {
 
   /** O zoom mínimo é o que cabe a árvore inteira: com 0,06 fixo, uma família larga não cabia nunca. */
   const minZoom = useMemo(() => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect || layout.nodes.length === 0) return 0.06;
+    // A janela basta como medida (e não depende de ref no render): a tela da árvore ocupa quase toda.
+    if (typeof window === 'undefined' || layout.nodes.length === 0) return 0.06;
     const bounds = getRectOfNodes(layout.nodes);
-    return Math.min(0.06, (rect.width * 0.8) / bounds.width, (rect.height * 0.8) / bounds.height);
+    return Math.min(0.06, (window.innerWidth * 0.8) / bounds.width, (window.innerHeight * 0.8) / bounds.height);
   }, [layout]);
 
   const onZoomLevel = useCallback((level: 'near' | 'far' | 'map') => setZoomLevel(level), []);
