@@ -41,9 +41,29 @@ describe('buildDisplayEdges', () => {
     }
   });
 
-  it('pais sem união desenhada: a linha sai da base, não do meio', () => {
-    const [linha] = buildDisplayEdges(nós, [pai, mãe, filhos[0]], []);
-    expect((linha.data as LineageEdgeData).fromMiddle).toBe(false);
+  it('pais sem união cadastrada ganham uma linha simples entre os dois, e a descida nasce dela', () => {
+    const linhas = buildDisplayEdges(nós, [pai, mãe, filhos[0]], []);
+    const linha = linhas.find((e) => e.type === 'lineage')!;
+    expect((linha.data as LineageEdgeData).fromMiddle).toBe(true);
+    const casal = linhas.filter((e) => e.type === 'union');
+    expect(casal).toHaveLength(1);
+    expect(casal[0].data).toEqual({ ended: false, implicit: true });
+  });
+
+  it('dois casais vizinhos cujos barramentos se cruzam descem em alturas diferentes', () => {
+    // Casal A em cima de x=0..232, com um filho longe à direita; casal B no meio, com filho embaixo.
+    const pessoas = [
+      { ...pai, id: 'pa' }, { ...mãe, id: 'ma' }, { ...pai, id: 'pb' }, { ...mãe, id: 'mb' },
+      { ...filhos[0], id: 'fa', fatherId: 'pa', motherId: 'ma' },
+      { ...filhos[0], id: 'fb', fatherId: 'pb', motherId: 'mb' },
+    ];
+    const posições = [
+      nó('ma', 0, 0), nó('pa', NODE_W + 22, 0), nó('mb', (NODE_W + 22) * 2, 0), nó('pb', (NODE_W + 22) * 3, 0),
+      nó('fa', (NODE_W + 22) * 4, 148), nó('fb', (NODE_W + 22) * 2.5, 148),
+    ];
+    const linhas = buildDisplayEdges(posições, pessoas, []).filter((e) => e.type === 'lineage');
+    const altura = (id: string) => (linhas.find((e) => e.target === id)!.data as LineageEdgeData).busDrop;
+    expect(altura('fa')).not.toBe(altura('fb'));
   });
 
   it('pai e mãe longe um do outro: uma linha de cada', () => {

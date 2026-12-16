@@ -16,7 +16,7 @@ import {
 // ─── Cenário ──────────────────────────────────────────────────────────────────
 
 /** O passo horizontal do layout: é a distância esperada entre um par e o outro. */
-const PASSO = NODE_W + 22;
+const PASSO = NODE_W + 36;
 
 /** A distância entre duas gerações (altura do card + o `ranksep` do dagre). */
 const LINHA = NODE_H + 72;

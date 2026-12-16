@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Person } from '@kindred/types';
-import { immediateFamily, lineageOf } from './tree-focus';
+import { immediateFamily, lineageOf, revealPlan } from './tree-focus';
 
 const pessoa = (id: string, extras: Partial<Person> = {}): Person =>
   ({ id, name: id, deceased: false, relationshipType: 'FAMILY', isCentralUser: false, ...extras }) as Person;
@@ -33,5 +33,42 @@ describe('linhagem', () => {
 
   it('ninguém escolhido, ninguém aceso', () => {
     expect(immediateFamily(null, todos).size).toBe(0);
+  });
+});
+
+describe('revealPlan — o mínimo a abrir para mostrar alguém', () => {
+  const p = (id: string, extras: Partial<Person> = {}): Person => ({
+    id,
+    name: id,
+    deceased: false,
+    relationshipType: 'FAMILY',
+    isCentralUser: false,
+    createdAt: '',
+    updatedAt: '',
+    ...extras,
+  });
+  const avo = p('avo');
+  const mae = p('mae', { motherId: 'avo' });
+  const tia = p('tia', { motherId: 'avo' });
+  const prima = p('prima', { motherId: 'tia' });
+  const eu = p('eu', { isCentralUser: true, motherId: 'mae' });
+  const irma = p('irma', { motherId: 'mae' });
+  const estranho = p('estranho');
+  const todos = [avo, mae, tia, prima, eu, irma, estranho];
+
+  it('para uma prima, abre os pais até a avó e o lado da mãe', () => {
+    expect(revealPlan('prima', todos)).toEqual({ parents: ['eu', 'mae'], sideDown: ['mae'] });
+  });
+
+  it('para uma irmã, abre os meus pais e o meu lado', () => {
+    expect(revealPlan('irma', todos)).toEqual({ parents: ['eu'], sideDown: ['eu'] });
+  });
+
+  it('para a avó, só os pais no caminho', () => {
+    expect(revealPlan('avo', todos)).toEqual({ parents: ['eu', 'mae'], sideDown: [] });
+  });
+
+  it('sem parentesco de sangue, devolve null', () => {
+    expect(revealPlan('estranho', todos)).toBeNull();
   });
 });

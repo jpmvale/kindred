@@ -2160,12 +2160,20 @@ button:disabled {
   font-weight: 600;
   font-size: 13.5px;
   letter-spacing: -0.01em;
-  line-height: 1.25;
+  line-height: 1.2;
   color: var(--heading);
-  white-space: nowrap;
+  /* Duas linhas antes de cortar: "João Pedro More…" escondia justamente o sobrenome. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   transition: font-size 0.25s var(--ease);
+}
+
+/* O botão lateral fica na borda direita: o texto não passa por baixo dele. */
+.tn.has-side .tn-text {
+  padding-right: 10px;
 }
 
 .tn-cross {
@@ -2311,7 +2319,9 @@ button:disabled {
 }
 
 .tn-btn-side {
-  right: -12px;
+  /* Centrado na borda qualquer que seja a largura ("+3" ou "+124"): só metade entra no card. */
+  right: 0;
+  translate: 50% 0;
   top: 50%;
   margin-top: -11px;
 }
@@ -2398,6 +2408,12 @@ button:disabled {
   stroke-dasharray: 5 5;
 }
 
+/* Pais do mesmo filho sem união cadastrada: a mesma linha dos pais e filhos. */
+.tree-union.is-implicit path {
+  stroke: var(--tree-line);
+  stroke-width: 1.75;
+}
+
 .tree-union.is-on path,
 .tree-union.is-on circle {
   stroke: var(--tree-edge-union-on);
@@ -2429,6 +2445,76 @@ button:disabled {
 
 .tree-hud-top > * {
   pointer-events: auto;
+}
+
+/*
+ * Um véu da cor do fundo atrás da barra de cima: sem ele, no tema claro os
+ * chips se misturavam com os cards que passavam por baixo.
+ */
+.tree-viewport::before {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 76px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--tree-canvas) 35%, color-mix(in srgb, var(--tree-canvas) 0%, transparent));
+}
+
+.tree-map-hint {
+  position: absolute;
+  z-index: 5;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ── Mapa: de longe demais para ler (ADR-032) ────────────────────────────── */
+
+.tree-viewport.is-map .tn {
+  background: color-mix(in srgb, var(--tn-tone) 70%, var(--tree-node-bg));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.tree-viewport.is-map .tn > *,
+.tree-viewport.is-map .tn::after {
+  visibility: hidden;
+}
+
+.tree-viewport.is-map .tn.is-central {
+  background: var(--primary);
+  outline: 18px solid color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.tree-viewport.is-map .tn.is-selected {
+  outline: 18px solid var(--primary);
+}
+
+.tree-viewport.is-map .tree-family {
+  opacity: 0;
+}
+
+/* De longe, a linha mantém a espessura na tela — senão some antes do card. */
+.tree-viewport.is-map .tree-line,
+.tree-viewport.is-map .tree-union path {
+  stroke-width: calc(1.4px * var(--tree-zoom-inv, 1));
+}
+
+.tree-viewport.is-map .tree-union circle {
+  display: none;
 }
 
 .tree-glass {
@@ -2679,10 +2765,38 @@ button:disabled {
   background: var(--border);
 }
 
-.tree-legend {
+.tree-legend-wrap {
   right: 12px;
   bottom: 12px;
-  width: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  transition: right 0.22s var(--ease);
+}
+
+.tree-legend-wrap.has-minimap {
+  bottom: 156px;
+}
+
+.tree-legend-toggle {
+  font: 700 14px/1 var(--font-sans);
+}
+
+.legend-chip {
+  flex-shrink: 0;
+  min-width: 26px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--tree-btn-border);
+  background: var(--tree-btn-bg);
+  color: var(--tree-btn-fg);
+  font: 600 10.5px/1.2 var(--font-sans);
+  text-align: center;
+}
+
+.tree-legend {
+  width: 220px;
   padding: 10px 12px;
   border-radius: var(--radius);
   font-size: 11.5px;
@@ -2698,9 +2812,6 @@ button:disabled {
   transition: right 0.22s var(--ease);
 }
 
-.tree-legend.has-minimap {
-  bottom: 156px;
-}
 
 .tree-legend-row {
   display: flex;
@@ -2773,7 +2884,7 @@ button:disabled {
   }
 
   /* A legenda é para estudar o desenho; com o card aberto, ela só cobriria o pedaço que sobrou. */
-  .tree-viewport.has-detail .tree-legend {
+  .tree-viewport.has-detail .tree-legend-wrap {
     display: none;
   }
 

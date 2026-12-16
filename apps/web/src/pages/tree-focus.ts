@@ -59,3 +59,58 @@ export function lineageOf(personId: string, people: Person[]): Set<string> {
   for (const union of byId.get(personId)?.unions ?? []) lineage.add(union.partnerId);
   return lineage;
 }
+
+/**
+ * O mínimo a abrir para alguém aparecer na árvore: sobe da pessoa central até o
+ * ancestral que ela tem em comum com o alvo (abrindo os pais no caminho) e, se o
+ * alvo descende de outro filho desse ancestral, abre o lado de quem está no
+ * caminho — é isso que traz os irmãos dele e a descendência deles. Devolve
+ * `null` quando não há parentesco de sangue por onde chegar (a família do
+ * cônjuge, por exemplo): aí quem chama abre tudo.
+ *
+ * Antes a busca abria a árvore inteira para mostrar uma pessoa; numa família de
+ * duzentas, era trocar o que se estava olhando por uma faixa ilegível.
+ */
+export function revealPlan(
+  targetId: string,
+  people: Person[],
+): { parents: string[]; sideDown: string[] } | null {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const central = people.find((p) => p.isCentralUser);
+  if (!central || !byId.has(targetId)) return null;
+
+  // Da pessoa central para cima: cada ancestral com o caminho de quem desce até ele.
+  const chainTo = new Map<string, string[]>([[central.id, []]]);
+  const queue = [central.id];
+  for (let head = 0; head < queue.length; head++) {
+    const id = queue[head];
+    const person = byId.get(id);
+    for (const parentId of [person?.motherId, person?.fatherId]) {
+      if (!parentId || !byId.has(parentId) || chainTo.has(parentId)) continue;
+      chainTo.set(parentId, [...chainTo.get(id)!, id]);
+      queue.push(parentId);
+    }
+  }
+
+  // Do alvo para cima, até bater num desses ancestrais (ou na pessoa central).
+  const seen = new Set<string>([targetId]);
+  const up = [{ id: targetId, below: null as string | null }];
+  for (let head = 0; head < up.length; head++) {
+    const { id, below } = up[head];
+    const path = chainTo.get(id);
+    if (path) {
+      // O alvo é ascendente (ou é a própria pessoa central): basta abrir os pais no caminho.
+      if (below === null) return { parents: path, sideDown: [] };
+      // Descende de outro filho deste ancestral: abrir o lado de quem está no caminho.
+      const onPath = path[path.length - 1];
+      return { parents: path, sideDown: onPath ? [onPath] : [] };
+    }
+    const person = byId.get(id);
+    for (const parentId of [person?.motherId, person?.fatherId]) {
+      if (!parentId || !byId.has(parentId) || seen.has(parentId)) continue;
+      seen.add(parentId);
+      up.push({ id: parentId, below: id });
+    }
+  }
+  return null;
+}

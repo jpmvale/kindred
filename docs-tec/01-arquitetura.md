@@ -1263,3 +1263,45 @@ dagre, 16,9 → 16,4 mil). No navegador, com três famílias — 7 pessoas, 107 
 cada lado e a anonimizada de 141 — em 360, 768, 1024 e 1280px, claro e escuro: sem erro no console e sem
 rolagem lateral em nenhuma.
 
+
+## ADR-032 — Árvore por contornos: lado da mãe à esquerda, mapa de longe e estado que fica
+
+**Contexto.** Uma revisão de uso na família real em produção (~225 pessoas, 16/12/2026) achou 13
+problemas na árvore. Os mais graves vinham do posicionamento por dagre + ajustes (ADRs 020–023, 031):
+a legenda dizia "mãe à esquerda" e o desenho mostrava o contrário em várias gerações; dois casais de
+bisavós dividiam a mesma linha de barramento; o espaço entre gerações variava; e "Abrir tudo" virava
+uma faixa de 38 mil px que, enquadrada, ficava ilegível. Também: a câmera não acompanhava o que abria,
+os irmãos não apareciam de início, o contador "‹› N" não dizia nada, legenda e minimapa cobriam cards,
+a árvore voltava ao começo a cada visita e pais sem união não tinham ligação nenhuma.
+
+**Decisão.**
+
+- **Posicionamento próprio** (`tree-placement.ts`), no lugar do dagre. Blocos com contorno por geração,
+  encaixados como em Reingold–Tilford: o núcleo é a pessoa central com os pais (**mãe à esquerda, pai à
+  direita**); a família da mãe cresce para a esquerda e a do pai para a direita (`ascend`); num casal de
+  antepassados, quem traz mais família fica do lado de fora. Descendentes penduram sob o casal
+  (`descend`), com o casal centrado sobre os filhos. Toda geração tem o mesmo passo vertical; pilha de
+  irmãos ocupa a faixa de baixo do contorno. `resolveOverlaps` continua como rede de segurança.
+  Medido com a estrutura real: "Abrir tudo" caiu de 38.131 px para 21.460 px de largura.
+- **Barramentos em trilhas** (`assignBusTracks`): famílias cujos barramentos se sobrepõem no mesmo
+  nível ganham alturas diferentes (26, 14, 38, 50 px), então dois casais nunca dividem uma linha. Filhos
+  de casal sempre saem do meio do casal; filho de um só dos pais sai do card dele — é o que separa o
+  meio-irmão do filho do casal. **Pais sem união cadastrada** ganham uma ligação tracejada, sem o nó.
+- **Vista de mapa** abaixo de 30% de zoom: o card vira um bloco na cor do sexo, sem texto, a pessoa
+  central ganha contorno, e as linhas mantêm espessura na tela (`--tree-zoom-inv`). Tocar numa pessoa
+  no mapa aproxima até ela. "Ver tudo" enquadra respeitando a busca, os controles e a reserva da
+  legenda/minimapa.
+- **Câmera que acompanha**: ao expandir, a tela afasta o necessário para mostrar quem chegou (no máximo
+  até 55%, zoom de leitura), mantendo o card tocado no lugar, e então desliza o mínimo.
+- **Irmãos de início e revelação dirigida**: os pais da pessoa central já abrem com os irmãos dela.
+  Buscar ou tocar num parente que não está desenhado abre só o caminho até ele (`revealPlan`), não a
+  árvore inteira.
+- **Estado que fica** (`tree-state.ts`): o que está aberto e os filtros ficam no `localStorage`
+  (`kindred.arvore.<pessoaCentral>`); "Recolher tudo" volta ao estado inicial.
+- **Contador e legenda**: o botão lateral mostra "+N" (parentes que ainda abrem) centrado na borda do
+  card; a legenda é recolhível ("?") e sobe acima do minimapa; no tema claro a barra do topo ganhou um
+  véu em gradiente.
+
+**Consequências.** O `@dagrejs/dagre` saiu do web. `placeStacks` e o maquinário de ranks/pacotes do
+layout saíram; `planStacks`, `buildFamilyGroups`, `sideDownReach` e `solvePositions` ficaram. O passo
+do casal subiu de 22 para 36 px de vão, para a ligação do casal aparecer ao lado do "+N".

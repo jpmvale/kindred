@@ -38,7 +38,8 @@ import {
 } from './tree-layout';
 import { buildDisplayEdges, lineagePath, type LineageEdgeData, type UnionEdgeData } from './tree-edges';
 import { MOTION_MS, boxOf, easeOutCubic, frameAt, isStill, startBoxes, type Box } from './tree-motion';
-import { immediateFamily, lineageOf, type Relation } from './tree-focus';
+import { immediateFamily, lineageOf, revealPlan, type Relation } from './tree-focus';
+import { defaultTreeState, isDefaultExpansion, loadTreeState, saveTreeState } from './tree-state';
 import { relationsOf } from './person-relations';
 import PersonDetailPanel from '../components/PersonDetailPanel';
 import { SearchIcon, TreeIcon } from '../components/icons';
@@ -56,8 +57,14 @@ import { MOBILE_QUERY, useMediaQuery } from '../use-media-query';
 
 /** Abaixo deste zoom o card troca o detalhe pelo nome grande: de longe, só ele se lê. */
 const FAR_ZOOM = 0.55;
-/** Quanto o barramento dos irmãos fica abaixo da base dos pais (o vão entre gerações é 72). */
-const BUS_DROP = 26;
+/**
+ * Abaixo deste, nem o nome se lê: a árvore vira mapa (ADR-032) — cada pessoa um
+ * bloco da cor dela, as linhas com espessura fixa na tela, e tocar alguém leva
+ * até ele. É o que "ver a árvore inteira" mostra numa família de duzentas.
+ */
+const MAP_ZOOM = 0.3;
+/** O zoom mínimo para ler um card: abaixo dele a câmera não afasta sozinha. */
+const READABLE_ZOOM = 0.55;
 /** Largura do card de detalhe no desktop, com a folga — o desenho se afasta dele. */
 const DETAIL_PANEL_W = 372;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -71,6 +78,8 @@ interface TreeUi {
   /** A linhagem de quem está escolhido; `null` quando ninguém está. */
   focus: Set<string> | null;
   selectedId: string | null;
+  /** De longe demais para ler: o card vira bloco e mostra o nome só no hover. */
+  map: boolean;
 }
 
 const TreeUiContext = createContext<TreeUi>({
@@ -78,6 +87,7 @@ const TreeUiContext = createContext<TreeUi>({
   relation: new Map(),
   focus: null,
   selectedId: null,
+  map: false,
 });
 
 // ─── Card da pessoa ──────────────────────────────────────────────────────────
@@ -167,9 +177,14 @@ function PersonNode({ data }: NodeProps<NodeData>) {
   const lifespan = by ? (dy ? `${by} – ${dy}` : String(by)) : dy ? `† ${dy}` : null;
   const relation = ui.relation.get(d.id);
 
+  const kin = d.isCentralUser ? 'Você' : (d.kinshipDegree ?? '');
+  // Rótulo comprido ("Prima em 2º grau") e ano não cabem juntos: o rótulo vence.
+  const showYears = Boolean(lifespan) && kin.length + (lifespan?.length ?? 0) <= 22;
+
   const className = [
     'tn',
     sexClass(d.sex),
+    d.hasSideDown && 'has-side',
     d.isCentralUser && 'is-central',
     d.stackRow > 0 && 'is-stacked',
     dead && 'is-deceased',
@@ -184,14 +199,14 @@ function PersonNode({ data }: NodeProps<NodeData>) {
   const sideTitle = d.sideDownExpanded
     ? 'Recolher irmãos, tios e primos'
     : d.hiddenSideDownCount > 0
-      ? `Mostrar irmãos, tios e primos (${d.hiddenSideDownCount} escondidos)`
+      ? `Mostrar mais ${d.hiddenSideDownCount} ${d.hiddenSideDownCount === 1 ? 'parente' : 'parentes'}: irmãos, tios e primos`
       : 'Mostrar irmãos, tios e primos';
 
   return (
     <>
       <Handle type="target" position={Position.Top} id="up" style={HIDDEN_HANDLE} />
       <Handle type="target" position={Position.Left} id="spouse-left" style={HIDDEN_HANDLE} />
-      <div className={className} style={{ width: NODE_W, height: NODE_H }}>
+      <div className={className} style={{ width: NODE_W, height: NODE_H }} title={ui.map ? `${d.name}${kin ? ` · ${kin}` : ''}` : undefined}>
         <div className="tn-avatar" aria-hidden>
           {d.photoUrl ? <img src={d.photoUrl} alt="" /> : d.name.charAt(0).toUpperCase()}
         </div>
@@ -206,7 +221,7 @@ function PersonNode({ data }: NodeProps<NodeData>) {
             ) : d.kinshipDegree ? (
               <span className="tn-kin">{d.kinshipDegree}</span>
             ) : null}
-            {lifespan && <span className="tn-years">{lifespan}</span>}
+            {showYears && <span className="tn-years">{lifespan}</span>}
           </div>
         </div>
 
@@ -229,8 +244,7 @@ function PersonNode({ data }: NodeProps<NodeData>) {
               <Minus />
             ) : (
               <>
-                <Spread />
-                {d.hiddenSideDownCount > 0 && <span className="tn-count">{d.hiddenSideDownCount}</span>}
+                {d.hiddenSideDownCount > 0 ? <span className="tn-count">+{d.hiddenSideDownCount}</span> : <Spread />}
               </>
             )}
           </NodeButton>
@@ -260,7 +274,7 @@ function LineageEdge({ sourceX, sourceY, targetX, targetY, target, data }: EdgeP
   const sy = data.fromMiddle ? sourceY - NODE_H / 2 : sourceY;
   // Na pilha de irmãos, a descida vai pelo vão à esquerda da coluna (o espaço entre dois cards).
   const lane = data.stackRow > 0 ? { x: targetX - NODE_W / 2 - 11, jogY: targetY - 17 } : undefined;
-  const d = lineagePath(sx, sy, sourceY + BUS_DROP, targetX, targetY, lane);
+  const d = lineagePath(sx, sy, sourceY + data.busDrop, targetX, targetY, lane);
 
   const hovered = ui.hoveredId !== null && (target === ui.hoveredId || data.parentIds.includes(ui.hoveredId));
   const inFocus = ui.focus !== null && ui.focus.has(target) && data.parentIds.some((id) => ui.focus!.has(id));
@@ -278,11 +292,13 @@ function LineageEdge({ sourceX, sourceY, targetX, targetY, target, data }: EdgeP
 function UnionEdge({ sourceX, sourceY, targetX, targetY, source, target, data }: EdgeProps<UnionEdgeData>) {
   const ui = useContext(TreeUiContext);
   const ended = Boolean(data?.ended);
+  const implicit = Boolean(data?.implicit);
   const on = ui.hoveredId !== null && (source === ui.hoveredId || target === ui.hoveredId);
   const inFocus = ui.focus !== null && (source === ui.selectedId || target === ui.selectedId);
   const className = [
     'tree-union',
     ended && 'is-ended',
+    implicit && 'is-implicit',
     (on || inFocus) && 'is-on',
     ui.focus && !inFocus && 'is-dimmed',
   ]
@@ -293,7 +309,7 @@ function UnionEdge({ sourceX, sourceY, targetX, targetY, source, target, data }:
   return (
     <g className={className}>
       <path d={`M ${sourceX} ${sourceY} L ${targetX} ${targetY}`} fill="none" />
-      {!ended && <circle cx={mx} cy={my} r={3.5} />}
+      {!ended && !implicit && <circle cx={mx} cy={my} r={3.5} />}
     </g>
   );
 }
@@ -324,10 +340,23 @@ function familyGroupNodes(familyGroups: FamilyGroup[]): Node[] {
 
 // ─── Zoom: perto ou longe ────────────────────────────────────────────────────
 
-/** Avisa só quando o zoom cruza o limiar — e não a cada quadro do gesto. */
-function ZoomLevelWatcher({ onChange }: { onChange: (far: boolean) => void }) {
-  const far = useStore((s) => s.transform[2] < FAR_ZOOM);
-  useEffect(() => onChange(far), [far, onChange]);
+/** Avisa só quando o zoom cruza um limiar — e não a cada quadro do gesto. */
+function ZoomLevelWatcher({ onChange }: { onChange: (level: 'near' | 'far' | 'map') => void }) {
+  const level = useStore((s) => (s.transform[2] < MAP_ZOOM ? 'map' : s.transform[2] < FAR_ZOOM ? 'far' : 'near'));
+  useEffect(() => onChange(level), [level, onChange]);
+  return null;
+}
+
+/**
+ * No mapa, a linha precisa manter a espessura na tela: o zoom do reactflow é um
+ * `transform` de CSS, que `vector-effect` não desfaz. O inverso do zoom vai numa
+ * variável e o CSS multiplica.
+ */
+function StrokeScaler({ target }: { target: React.RefObject<HTMLDivElement | null> }) {
+  const zoom = useStore((s) => s.transform[2]);
+  useEffect(() => {
+    target.current?.style.setProperty('--tree-zoom-inv', String(1 / Math.max(zoom, 0.01)));
+  }, [zoom, target]);
   return null;
 }
 
@@ -477,14 +506,21 @@ function TreeContent() {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
-  const [includeSiblings, setIncludeSiblings] = useState(true);
-  const [includeSpouses, setIncludeSpouses] = useState(true);
-  const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
-  const [expandedSideDown, setExpandedSideDown] = useState<Set<string>>(new Set());
+  // O que estava aberto na última visita (ou os pais e irmãos, na primeira).
+  const [initial] = useState(() => loadTreeState(people));
+  const [includeSiblings, setIncludeSiblings] = useState(initial.includeSiblings);
+  const [includeSpouses, setIncludeSpouses] = useState(initial.includeSpouses);
+  const [expandedParents, setExpandedParents] = useState<Set<string>>(initial.expandedParents);
+  const [expandedSideDown, setExpandedSideDown] = useState<Set<string>>(initial.expandedSideDown);
   const [hoveredPersonId, setHoveredPersonId] = useState<string | null>(null);
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
-  const [far, setFar] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState<'near' | 'far' | 'map'>('near');
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
+
+  useEffect(() => {
+    saveTreeState(people, { expandedParents, expandedSideDown, includeSiblings, includeSpouses });
+  }, [people, expandedParents, expandedSideDown, includeSiblings, includeSpouses]);
   const containerRef = useRef<HTMLDivElement>(null);
 
   /** O card que disparou a última mudança: é dele que a família nova sai, e é ele que fica parado na tela. */
@@ -534,8 +570,9 @@ function TreeContent() {
       relation: immediateFamily(hoveredPersonId, people),
       focus: selectedPersonId ? lineageOf(selectedPersonId, people) : null,
       selectedId: selectedPersonId,
+      map: zoomLevel === 'map',
     }),
-    [hoveredPersonId, selectedPersonId, people],
+    [hoveredPersonId, selectedPersonId, people, zoomLevel],
   );
 
   /**
@@ -607,15 +644,26 @@ function TreeContent() {
       const origin = byId.get(originId);
       if (!area || !origin || arrivals.length === 0) return;
       const boxes = [origin, ...arrivals.map((id) => byId.get(id)).filter((n): n is Node => Boolean(n))];
-      const { x: vx, y: vy, zoom } = getViewport();
-      const toScreen = (n: Node) => ({
-        left: n.position.x * zoom + vx,
-        right: (n.position.x + NODE_W) * zoom + vx,
-        top: (n.position.y - 14) * zoom + vy,
-        bottom: (n.position.y + NODE_H) * zoom + vy,
-      });
-      const all = boxes.map(toScreen);
-      const o = toScreen(origin);
+      const view = getViewport();
+      // Em coordenadas do desenho: a caixa de quem chegou, com o card de origem.
+      const minX = Math.min(...boxes.map((n) => n.position.x));
+      const maxX = Math.max(...boxes.map((n) => n.position.x + NODE_W));
+      const minY = Math.min(...boxes.map((n) => n.position.y - 14));
+      const maxY = Math.max(...boxes.map((n) => n.position.y + NODE_H));
+      const areaW = area.right - area.left;
+      const areaH = area.bottom - area.top;
+      // Se a família nova não cabe, a câmera afasta — até o zoom em que um card
+      // ainda se lê. Daí para baixo, ela fica centrada e o card de origem à vista.
+      const fits = Math.min(areaW / (maxX - minX), areaH / (maxY - minY));
+      const zoom = fits >= view.zoom ? view.zoom : Math.max(Math.min(view.zoom, READABLE_ZOOM), fits);
+      const toScreen = (x: number, y: number) => ({ x: x * zoom + view.x, y: y * zoom + view.y });
+      // Mantém o card de origem onde estava na tela, e então desliza o mínimo.
+      const ox = origin.position.x + NODE_W / 2;
+      const oy = origin.position.y + NODE_H / 2;
+      const before = { x: ox * view.zoom + view.x, y: oy * view.zoom + view.y };
+      const after = toScreen(ox, oy);
+      let vx = view.x + (before.x - after.x);
+      let vy = view.y + (before.y - after.y);
       const fitAxis = (lo: number, hi: number, oLo: number, oHi: number, aLo: number, aHi: number) => {
         let d = 0;
         if (hi - lo > aHi - aLo) d = (aLo + aHi) / 2 - (lo + hi) / 2;
@@ -626,24 +674,12 @@ function TreeContent() {
         if (oHi + d > aHi) d = aHi - oHi;
         return d;
       };
-      const dx = fitAxis(
-        Math.min(...all.map((b) => b.left)),
-        Math.max(...all.map((b) => b.right)),
-        o.left,
-        o.right,
-        area.left,
-        area.right,
-      );
-      const dy = fitAxis(
-        Math.min(...all.map((b) => b.top)),
-        Math.max(...all.map((b) => b.bottom)),
-        o.top,
-        o.bottom,
-        area.top,
-        area.bottom,
-      );
-      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-      setViewport({ x: vx + dx, y: vy + dy, zoom }, { duration: reducedMotion ? 0 : 380 });
+      const sx = (x: number) => x * zoom + vx;
+      const sy = (y: number) => y * zoom + vy;
+      vx += fitAxis(sx(minX), sx(maxX), sx(origin.position.x), sx(origin.position.x + NODE_W), area.left, area.right);
+      vy += fitAxis(sy(minY), sy(maxY), sy(origin.position.y - 14), sy(origin.position.y + NODE_H), area.top, area.bottom);
+      if (Math.abs(vx - view.x) < 2 && Math.abs(vy - view.y) < 2 && zoom === view.zoom) return;
+      setViewport({ x: vx, y: vy, zoom }, { duration: reducedMotion ? 0 : 420 });
     },
     [visibleArea, selectedPersonId, layout, getViewport, setViewport, reducedMotion],
   );
@@ -657,13 +693,39 @@ function TreeContent() {
     [revealPerson],
   );
 
-  /** Escolher alguém no card de detalhe leva a árvore até ele (ADR-026). */
+  /**
+   * Abre só o caminho até alguém que não está desenhado (`revealPlan`) e, quando
+   * a árvore assentar, leva a tela até ele. Sem caminho de sangue, abre tudo.
+   */
+  const openUpTo = useCallback(
+    (personId: string) => {
+      pendingRevealRef.current = personId;
+      setOrigin(null);
+      const plan = revealPlan(personId, people);
+      if (!plan) {
+        const all = new Set(people.filter((p) => p.fatherId || p.motherId).map((p) => p.id));
+        setExpandedParents(all);
+        setIncludeSiblings(true);
+        setExpandedSideDown(new Set(all));
+        return;
+      }
+      setExpandedParents((prev) => new Set([...prev, ...plan.parents]));
+      if (plan.sideDown.length > 0) {
+        setIncludeSiblings(true);
+        setExpandedSideDown((prev) => new Set([...prev, ...plan.sideDown]));
+      }
+    },
+    [people],
+  );
+
+  /** Escolher alguém no card de detalhe leva a árvore até ele (ADR-026) — abrindo o caminho, se preciso. */
   const focusPerson = useCallback(
     (personId: string) => {
       setSelectedPersonId(personId);
       if (drawnIds.has(personId)) revealPerson(personId, { force: true });
+      else openUpTo(personId);
     },
-    [drawnIds, revealPerson],
+    [drawnIds, revealPerson, openUpTo],
   );
 
   const expandAll = useCallback(() => {
@@ -679,13 +741,15 @@ function TreeContent() {
     setExpandedSideDown(includeSiblings ? new Set(idsToExpand) : new Set());
   }, [people, includeSiblings]);
 
+  /** Volta ao começo: os pais e os irmãos da pessoa central. */
   const collapseAll = useCallback(() => {
+    const base = defaultTreeState(people);
     setOrigin(null);
-    setExpandedParents(new Set());
-    setExpandedSideDown(new Set());
-  }, []);
+    setExpandedParents(base.expandedParents);
+    setExpandedSideDown(base.expandedSideDown);
+  }, [people]);
 
-  const anyExpanded = expandedParents.size > 0 || expandedSideDown.size > 0;
+  const anyExpanded = !isDefaultExpansion({ expandedParents, expandedSideDown }, people);
 
   const pickFromSearch = useCallback(
     (personId: string) => {
@@ -693,11 +757,10 @@ function TreeContent() {
         selectPerson(personId, { force: true, zoom: Math.max(getZoom(), 0.9) });
         return;
       }
-      pendingRevealRef.current = personId;
       setSelectedPersonId(personId);
-      expandAll();
+      openUpTo(personId);
     },
-    [drawnIds, selectPerson, getZoom, expandAll],
+    [drawnIds, selectPerson, getZoom, openUpTo],
   );
 
   /*
@@ -759,6 +822,9 @@ function TreeContent() {
       return;
     }
 
+    // O primeiro quadro já sai agora: quem deixou de estar no desenho some na hora,
+    // sem esperar o próximo frame da animação.
+    setNodes(frameAt(withEntrance, start, 0));
     let raf = 0;
     const t0 = performance.now();
     const step = (now: number) => {
@@ -803,11 +869,41 @@ function TreeContent() {
     setCenter(target.x, target.y, { zoom: Math.max(getZoom(), compact ? 0.8 : 0.9), duration: 500 });
   }, [layout, setCenter, getZoom, compact]);
 
+  /**
+   * A árvore inteira na parte da tela que os controles não cobrem — a barra de
+   * cima, a legenda e o minimapa ficam fora da conta, senão eles tampavam as
+   * pontas. Numa família grande o zoom cai abaixo do de leitura e a árvore vira
+   * mapa (`MAP_ZOOM`): de lá, tocar alguém leva até ele.
+   */
   const showAll = useCallback(() => {
-    fitView({ padding: 0.12, duration: 550, maxZoom: 1.1 });
-  }, [fitView]);
+    const area = visibleArea(Boolean(selectedPersonId));
+    if (!area || layout.nodes.length === 0) return;
+    const bounds = getRectOfNodes(layout.nodes);
+    const sideReserve = !compact && !selectedPersonId ? 220 : 0;
+    const right = area.right - sideReserve;
+    const pad = 24;
+    const zoom = Math.min(
+      1.1,
+      (right - area.left - pad * 2) / bounds.width,
+      (area.bottom - area.top - pad * 2) / bounds.height,
+    );
+    const cx = (area.left + right) / 2;
+    const cy = (area.top + area.bottom) / 2;
+    setViewport(
+      { x: cx - (bounds.x + bounds.width / 2) * zoom, y: cy - (bounds.y + bounds.height / 2) * zoom, zoom },
+      { duration: reducedMotion ? 0 : 550 },
+    );
+  }, [visibleArea, selectedPersonId, layout, compact, setViewport, reducedMotion]);
 
-  const onFar = useCallback((value: boolean) => setFar(value), []);
+  /** O zoom mínimo é o que cabe a árvore inteira: com 0,06 fixo, uma família larga não cabia nunca. */
+  const minZoom = useMemo(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || layout.nodes.length === 0) return 0.06;
+    const bounds = getRectOfNodes(layout.nodes);
+    return Math.min(0.06, (rect.width * 0.8) / bounds.width, (rect.height * 0.8) / bounds.height);
+  }, [layout]);
+
+  const onZoomLevel = useCallback((level: 'near' | 'far' | 'map') => setZoomLevel(level), []);
 
   if (empty) {
     return (
@@ -859,7 +955,8 @@ function TreeContent() {
   const className = [
     'tree-viewport',
     selectedRelations && 'has-detail',
-    far && 'is-far',
+    zoomLevel !== 'near' && 'is-far',
+    zoomLevel === 'map' && 'is-map',
     selectedPersonId && 'has-focus',
   ]
     .filter(Boolean)
@@ -877,7 +974,7 @@ function TreeContent() {
           onEdgesChange={onEdgesChange}
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
-          minZoom={0.06}
+          minZoom={minZoom}
           maxZoom={2.5}
           nodesDraggable={false}
           panOnDrag
@@ -887,13 +984,19 @@ function TreeContent() {
           proOptions={{ hideAttribution: true }}
           onNodeMouseEnter={(_, node) => node.type === 'person' && setHoveredPersonId(node.id)}
           onNodeMouseLeave={() => setHoveredPersonId(null)}
-          onNodeClick={(_, node) => node.type === 'person' && selectPerson(node.id)}
+          onNodeClick={(_, node) => {
+            if (node.type !== 'person') return;
+            // No mapa, tocar alguém é ir até ele: dali não se lê nem o nome.
+            if (zoomLevel === 'map') selectPerson(node.id, { force: true, zoom: 0.9 });
+            else selectPerson(node.id);
+          }}
           onPaneClick={() => {
             setSelectedPersonId(null);
             setOptionsOpen(false);
           }}
         >
-          <ZoomLevelWatcher onChange={onFar} />
+          <ZoomLevelWatcher onChange={onZoomLevel} />
+          <StrokeScaler target={containerRef} />
           {/* A cor do pontilhado vem do CSS: atributo de SVG não entende `var(...)`. */}
           <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} />
           {wide && !selectedRelations && layout.nodes.length > 20 && (
@@ -952,26 +1055,58 @@ function TreeContent() {
         </button>
       </div>
 
+      {/* A legenda fica recolhida num botão: aberta o tempo todo, ela cobria primos no canto. */}
       {!compact && (
-        <div className={`tree-hud tree-legend${wide && layout.nodes.length > 20 ? ' has-minimap' : ''}`}>
-          <div className="tree-legend-row">
-            <svg width="26" height="12" aria-hidden><path d="M2 2 V6 H24 V12" className="legend-line" /></svg>
-            <span>Pais e filhos</span>
-          </div>
-          {includeSpouses && (
-            <>
+        <div className={`tree-hud tree-legend-wrap${wide && layout.nodes.length > 20 ? ' has-minimap' : ''}`}>
+          {legendOpen && (
+            <div className="tree-legend" id="tree-legend">
               <div className="tree-legend-row">
-                <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-union" /><circle cx="13" cy="6" r="3" className="legend-knot" /></svg>
-                <span>União</span>
+                <svg width="26" height="12" aria-hidden><path d="M2 2 V6 H24 V12" className="legend-line" /></svg>
+                <span>Pais e filhos</span>
               </div>
               <div className="tree-legend-row">
-                <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-union is-ended" /></svg>
-                <span>União desfeita</span>
+                <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-line" /></svg>
+                <span>Pais sem união cadastrada</span>
               </div>
-            </>
+              {includeSpouses && (
+                <>
+                  <div className="tree-legend-row">
+                    <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-union" /><circle cx="13" cy="6" r="3" className="legend-knot" /></svg>
+                    <span>União</span>
+                  </div>
+                  <div className="tree-legend-row">
+                    <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-union is-ended" /></svg>
+                    <span>União desfeita</span>
+                  </div>
+                </>
+              )}
+              <div className="tree-legend-row">
+                <span className="legend-chip">+12</span>
+                <span>Abre irmãos, tios e primos escondidos</span>
+              </div>
+              <p className="tree-legend-hint">
+                A família da sua mãe fica à esquerda, a do seu pai à direita. Toque num card para ver a linhagem.
+              </p>
+            </div>
           )}
-          <p className="tree-legend-hint">Mãe à esquerda, pai à direita. Toque num card para ver a linhagem.</p>
+          <button
+            type="button"
+            className={`tree-chip is-icon tree-legend-toggle${legendOpen ? ' is-pressed' : ''}`}
+            aria-expanded={legendOpen}
+            aria-controls="tree-legend"
+            aria-label={legendOpen ? 'Fechar legenda' : 'Abrir legenda'}
+            title={legendOpen ? 'Fechar legenda' : 'Legenda'}
+            onClick={() => setLegendOpen((v) => !v)}
+          >
+            ?
+          </button>
         </div>
+      )}
+
+      {zoomLevel === 'map' && (
+        <p className="tree-map-hint" role="status">
+          Vista de mapa · toque numa pessoa para chegar perto
+        </p>
       )}
 
       {selectedRelations && (

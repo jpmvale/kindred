@@ -37,11 +37,25 @@ export interface LineageEdgeData {
   fromMiddle: boolean;
   /** Fileira da pilha de irmãos (0 = a da geração). Acima de 0, a linha desce pelo vão ao lado. */
   stackRow: number;
+  /**
+   * Quanto o barramento desce abaixo da base dos pais. Cada família da mesma
+   * geração cujo barramento cruzaria o de outra ganha uma altura própria
+   * (`assignBusTracks`): dois casais vizinhos nunca dividem a mesma linha.
+   */
+  busDrop: number;
 }
 
 export interface UnionEdgeData {
   ended: boolean;
+  /**
+   * Pai e mãe do mesmo filho sem união cadastrada (ADR-022). A linha só diz que
+   * são o casal de onde o filho desce — sem o nó, que é o sinal de união.
+   */
+  implicit?: boolean;
 }
+
+/** Alturas possíveis do barramento, abaixo da base dos pais (o vão entre gerações é 72). */
+export const BUS_TRACKS = [26, 14, 38, 50];
 
 type Center = { x: number; y: number };
 
@@ -73,7 +87,7 @@ export function buildDisplayEdges(nodes: Node[], people: Person[], layoutEdges: 
 
   for (const child of people) {
     if (!pos.has(child.id)) continue;
-    const parents = [child.fatherId, child.motherId].filter(
+    const parents = [child.motherId, child.fatherId].filter(
       (id): id is string => Boolean(id && pos.has(id)),
     );
     if (parents.length === 0) continue;
@@ -98,8 +112,10 @@ export function buildDisplayEdges(nodes: Node[], people: Person[], layoutEdges: 
             parentIds: [leftId, rightId],
             originOffsetX: (right.x - left.x) / 2,
             couple: true,
-            fromMiddle: unionPairs.has([leftId, rightId].sort().join('|')),
+            // Com ou sem união, o casal ganha a linha entre os dois, e a descida nasce dela.
+            fromMiddle: true,
             stackRow,
+            busDrop: BUS_TRACKS[0],
           } satisfies LineageEdgeData,
         });
         continue;
@@ -115,10 +131,39 @@ export function buildDisplayEdges(nodes: Node[], people: Person[], layoutEdges: 
         sourceHandle: 'down',
         targetHandle: 'up',
         type: 'lineage',
-        data: { parentIds: [parentId], originOffsetX: 0, couple: false, fromMiddle: false, stackRow: rows.get(child.id) ?? 0 } satisfies LineageEdgeData,
+        data: {
+          parentIds: [parentId],
+          originOffsetX: 0,
+          couple: false,
+          fromMiddle: false,
+          stackRow: rows.get(child.id) ?? 0,
+          busDrop: BUS_TRACKS[0],
+        } satisfies LineageEdgeData,
       });
     }
   }
+
+  // Casal sem união cadastrada: uma linha simples entre os dois (sem o nó).
+  const implicitPairs = new Set<string>();
+  for (const edge of edges) {
+    const data = edge.data as LineageEdgeData;
+    if (!data.couple) continue;
+    const key = [...data.parentIds].sort().join('|');
+    if (unionPairs.has(key) || implicitPairs.has(key)) continue;
+    implicitPairs.add(key);
+    const [leftId, rightId] = data.parentIds;
+    edges.push({
+      id: `ec-${leftId}-${rightId}`,
+      source: leftId,
+      target: rightId,
+      sourceHandle: 'spouse-right',
+      targetHandle: 'spouse-left',
+      type: 'union',
+      data: { ended: false, implicit: true } satisfies UnionEdgeData,
+    });
+  }
+
+  assignBusTracks(edges, pos);
 
   for (const edge of layoutEdges) {
     if (!isUnionEdge(edge.id)) continue;
@@ -134,6 +179,50 @@ export function buildDisplayEdges(nodes: Node[], people: Person[], layoutEdges: 
   }
 
   return edges;
+}
+
+/**
+ * Cada família (os mesmos pais, na mesma geração) ganha uma altura de
+ * barramento. Duas famílias cujos barramentos se sobrepõem na horizontal ficam
+ * em alturas diferentes — senão as linhas se fundem e a árvore passa a dizer que
+ * os filhos de um casal são do outro (o caso de dois casais de bisavós
+ * pendurados na mesma linha, ou de uma meia-irmã que parecia filha do padrasto).
+ */
+function assignBusTracks(edges: Edge[], pos: Map<string, Center>) {
+  const families = new Map<string, { y: number; min: number; max: number; edges: Edge[] }>();
+  for (const edge of edges) {
+    if (edge.type !== 'lineage') continue;
+    const data = edge.data as LineageEdgeData;
+    const source = pos.get(edge.source);
+    const target = pos.get(edge.target);
+    if (!source || !target) continue;
+    const key = `${[...data.parentIds].sort().join('|')}@${Math.round(source.y)}`;
+    const sx = source.x + data.originOffsetX;
+    const lane = data.stackRow > 0 ? target.x - NODE_W / 2 - 11 : target.x;
+    const family = families.get(key) ?? { y: Math.round(source.y), min: sx, max: sx, edges: [] };
+    family.min = Math.min(family.min, sx, lane, target.x);
+    family.max = Math.max(family.max, sx, lane, target.x);
+    family.edges.push(edge);
+    families.set(key, family);
+  }
+  const byRow = new Map<number, (typeof families extends Map<string, infer V> ? V : never)[]>();
+  for (const family of families.values()) {
+    if (!byRow.has(family.y)) byRow.set(family.y, []);
+    byRow.get(family.y)!.push(family);
+  }
+  for (const row of byRow.values()) {
+    row.sort((a, b) => a.min - b.min || a.max - b.max);
+    const trackEnd: number[] = [];
+    for (const family of row) {
+      let track = trackEnd.findIndex((end) => end + 24 < family.min);
+      if (track === -1) {
+        track = trackEnd.length;
+        trackEnd.push(family.max);
+      } else trackEnd[track] = family.max;
+      const busDrop = BUS_TRACKS[track % BUS_TRACKS.length];
+      for (const edge of family.edges) (edge.data as LineageEdgeData).busDrop = busDrop;
+    }
+  }
 }
 
 /** Uma linha ortogonal pelos pontos dados, com os cantos arredondados. */
