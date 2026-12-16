@@ -25,13 +25,16 @@ COPY --from=build /repo/apps/web/dist /srv
 # `try_files {path} /index.html` é o que faz o React Router funcionar em URL
 # digitada direto: sem isso, abrir /people/42 devolve 404 porque não existe
 # arquivo com esse nome — só a rota client-side.
+# O `header` roda antes do `try_files`: casar `/index.html` não pegava /tree nem /people/42, que
+# saíam sem Cache-Control e o navegador reaproveitava o HTML velho (com os assets velhos) após deploy.
 RUN printf ':8080 {\n\
     root * /srv\n\
     encode gzip zstd\n\
     try_files {path} /index.html\n\
     file_server\n\
     header /assets/* Cache-Control "public, max-age=31536000, immutable"\n\
-    header /index.html Cache-Control "no-cache"\n\
+    @pagina not path /assets/*\n\
+    header @pagina Cache-Control "no-cache"\n\
 }\n' > /etc/caddy/Caddyfile
 
 EXPOSE 8080
