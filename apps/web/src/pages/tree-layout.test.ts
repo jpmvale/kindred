@@ -742,3 +742,20 @@ describe('contagem do botão lateral', () => {
     expect([...sideDownReach('eu', porId, filhos)]).toEqual(['pai']);
   });
 });
+
+describe('botão lateral depois de aberto', () => {
+  it('continua no card, para recolher só esse lado, mesmo sem mais ninguém escondido', () => {
+    const avó = pessoa('avó', { sex: 'FEMALE' });
+    const mãe = pessoa('mãe', { sex: 'FEMALE', motherId: 'avó' });
+    const tia = pessoa('tia', { sex: 'FEMALE', motherId: 'avó' });
+    const eu = pessoa('eu', { isCentralUser: true, motherId: 'mãe' });
+    const fechado = layout([avó, mãe, tia, eu], { paisAbertos: ['eu', 'mãe'] });
+    expect(dados(nó(fechado.nodes, 'mãe')).hasSideDown).toBe(true);
+
+    const aberto = layout([avó, mãe, tia, eu], { paisAbertos: ['eu', 'mãe'], ladosAbertos: ['mãe'] });
+    const d = dados(nó(aberto.nodes, 'mãe'));
+    expect(d.hiddenSideDownCount).toBe(0);
+    expect(d.hasSideDown).toBe(true);
+    expect(d.sideDownExpanded).toBe(true);
+  });
+});

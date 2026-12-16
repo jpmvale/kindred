@@ -476,6 +476,8 @@ export function computeLayout({
       }
     }
 
+    // Já aberto e sem mais nada escondido: o botão continua, para dar para recolher só esse lado.
+    const sideOpen = expandedSideDown.has(p.id);
     const hiddenSideDownCount = hasSideDown
       ? countHidden(sideDownReach(p.id, allPeopleById, allChildrenOf), visibleIds)
       : 0;
@@ -496,7 +498,7 @@ export function computeLayout({
       hasParents,
       parentsExpanded: expandedParents.has(p.id),
       onToggleParents,
-      hasSideDown,
+      hasSideDown: hasSideDown || sideOpen,
       hiddenSideDownCount,
       hiddenParentsCount,
       stackRow: stackRowOf.get(p.id) ?? 0,

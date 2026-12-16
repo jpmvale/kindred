@@ -179,7 +179,11 @@ function PersonNode({ data }: NodeProps<NodeData>) {
 
   const kin = d.isCentralUser ? 'Você' : (d.kinshipDegree ?? '');
   // Rótulo comprido ("Prima em 2º grau") e ano não cabem juntos: o rótulo vence.
-  const showYears = Boolean(lifespan) && kin.length + (lifespan?.length ?? 0) <= 22;
+  // Estimativa em px (11px semibold ≈ 6,3px por letra; o selo tem 14px de respiro), contra a largura
+  // que sobra no card: 128px, ou 118px com o botão lateral. Contar letras soltas deixava "Prima em 3º…".
+  const textRoom = d.hasSideDown ? 118 : 128;
+  const showYears =
+    Boolean(lifespan) && kin.length * 6.3 + 14 + 6 + (lifespan?.length ?? 0) * 6.2 <= textRoom;
 
   const className = [
     'tn',
