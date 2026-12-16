@@ -115,7 +115,11 @@ export function createKinshipResolver(
     for (const childId of graph.childrenOf.get(targetId) ?? []) {
       const path = bloodFromCentral.get(childId);
       if (!path) continue;
-      if (!closest || path.ups + path.downs < closest.path.ups + closest.path.downs) closest = { path, childId };
+      if (
+        !closest ||
+        path.ups + path.downs < closest.path.ups + closest.path.downs
+      )
+        closest = { path, childId };
     }
     if (closest) {
       const childSex = graph.people.get(closest.childId)?.sex ?? null;
@@ -289,7 +293,9 @@ function halfSiblingsOf(personId: string, graph: Graph): Set<string> {
       const sameFather = Boolean(a.fatherId && a.fatherId === b.fatherId);
       const sameMother = Boolean(a.motherId && a.motherId === b.motherId);
       if (sameFather === sameMother) continue;
-      const otherSideKnown = sameFather ? a.motherId || b.motherId : a.fatherId || b.fatherId;
+      const otherSideKnown = sameFather
+        ? a.motherId || b.motherId
+        : a.fatherId || b.fatherId;
       if (otherSideKnown) half.add(siblingId);
     }
   }
