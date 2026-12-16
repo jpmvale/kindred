@@ -748,10 +748,12 @@ function TreeContent() {
   /** Volta ao começo: os pais e os irmãos da pessoa central. */
   const collapseAll = useCallback(() => {
     const base = defaultTreeState(people);
+    // Depois de recolher, a tela volta para você: a câmera podia estar longe, no lado que sumiu.
+    if (centralId) pendingRevealRef.current = centralId;
     setOrigin(null);
     setExpandedParents(base.expandedParents);
     setExpandedSideDown(base.expandedSideDown);
-  }, [people]);
+  }, [people, centralId]);
 
   const anyExpanded = !isDefaultExpansion({ expandedParents, expandedSideDown }, people);
 
