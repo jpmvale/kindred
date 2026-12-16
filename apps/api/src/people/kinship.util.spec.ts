@@ -256,6 +256,48 @@ describe('computeKinship', () => {
   });
 });
 
+describe('irmão por um lado só e pais sem união (RN-004, RN-013)', () => {
+  const FAMILIA = [
+    { id: 'pai', fatherId: null, motherId: null, sex: 'MALE' },
+    { id: 'mae', fatherId: null, motherId: null, sex: 'FEMALE' },
+    { id: 'eu', fatherId: 'pai', motherId: 'mae', sex: 'MALE' },
+    { id: 'irma', fatherId: 'pai', motherId: 'mae', sex: 'FEMALE' },
+    // Filha só da mãe, sem pai cadastrado: o meu pai não é o dela.
+    { id: 'wenna', fatherId: null, motherId: 'mae', sex: 'FEMALE' },
+    // Filho do pai com outra mulher.
+    { id: 'outra', fatherId: null, motherId: null, sex: 'FEMALE' },
+    { id: 'caio', fatherId: 'pai', motherId: 'outra', sex: 'MALE' },
+    { id: 'avo', fatherId: null, motherId: null, sex: 'MALE' },
+    { id: 'tia', fatherId: 'avo', motherId: null, sex: 'FEMALE' },
+    { id: 'denis', fatherId: null, motherId: null, sex: 'MALE' },
+    { id: 'prima', fatherId: 'denis', motherId: 'tia', sex: 'FEMALE' },
+  ].map((p) => (p.id === 'mae' ? { ...p, fatherId: 'avo' } : p));
+  const kinship = (id: string) => computeKinship(id, 'eu', FAMILIA);
+
+  it('chama de meia-irmã quem tem só um dos pais em comum', () => {
+    expect(kinship('wenna')).toBe('Meia-irmã');
+    expect(kinship('caio')).toBe('Meio-irmão');
+  });
+
+  it('irmão com os mesmos pais continua sendo irmão', () => {
+    expect(kinship('irma')).toBe('Irmã');
+  });
+
+  it('sem o outro lado cadastrado em nenhum dos dois, não presume meio-irmão', () => {
+    const semPais = [
+      { id: 'mae', fatherId: null, motherId: null, sex: 'FEMALE' },
+      { id: 'eu', fatherId: null, motherId: 'mae', sex: 'MALE' },
+      { id: 'irma', fatherId: null, motherId: 'mae', sex: 'FEMALE' },
+    ];
+    expect(computeKinship('irma', 'eu', semPais)).toBe('Irmã');
+  });
+
+  it('nomeia pelo filho quem teve filho com um parente, sem união registrada', () => {
+    expect(kinship('denis')).toBe('Pai de prima');
+    expect(kinship('outra')).toBe('Mãe de meio-irmão');
+  });
+});
+
 describe('createKinshipResolver (ADR-012)', () => {
   it('responde o mesmo que o cálculo pessoa a pessoa, para todo mundo', () => {
     // É o contrato que sustenta a otimização: uma travessia só não pode mudar

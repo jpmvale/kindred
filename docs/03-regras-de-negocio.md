@@ -132,6 +132,8 @@ Regras implementadas hoje. O identificador (**RN-\***) é o que o código e os c
   - a própria pessoa central é "Você";
   - o rótulo é flexionado pelo sexo quando conhecido, e neutro quando não ("Filho(a)");
   - pares sem nome na tabela viram "Parente de Nº grau"; sem caminho, "Parente distante" (RN-015);
+  - irmão que divide **só um** dos pais com a pessoa central é **"Meio-irmão"/"Meia-irmã"** — desde que
+    o outro lado seja conhecido de pelo menos um dos dois; sem essa informação, continua "Irmão/Irmã";
   - a subida só acontece antes de qualquer descida — o caminho é sempre "sobe até o ancestral comum,
     depois desce", o que evita rotular sogros e cunhados como consanguíneos.
 - **RN-012** — Quem tem união com a pessoa central é "Esposa"/"Marido" se ela é vigente, e
@@ -142,6 +144,8 @@ Regras implementadas hoje. O identificador (**RN-\***) é o que o código e os c
   - parentes do cônjuge: **Sogro/Sogra**, **Cunhado/Cunhada**, **Enteado/Enteada**;
   - cônjuges dos parentes: **Cunhado/Cunhada**, **Genro/Nora**, **Padrasto/Madrasta**;
   - sem nome próprio em pt-BR, o rótulo é descritivo: "Avó do cônjuge", "Cônjuge de Primo".
+  - **pai ou mãe de um parente sem união cadastrada** com o outro genitor é descrito pelo filho:
+    "Pai de prima", "Mãe de meio-irmão" — antes de cair em "Parente distante".
 
   **A afinidade só atravessa união vigente.** Terminada a união, o ex continua sendo "Ex-esposa", mas
   os parentes dele deixam de ser parentes — o sogro volta a ser "Parente distante". É o que se espera

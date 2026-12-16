@@ -60,6 +60,11 @@ export function createKinshipResolver(
 
   // Uma travessia a partir do centro dá o caminho de sangue até todo mundo.
   const bloodFromCentral = bloodPathsFrom(centralId, graph);
+  const halfSiblings = halfSiblingsOf(centralId, graph);
+  const bloodLabel = (id: string, path: BloodPath, sex: string | null) =>
+    path.ups === 1 && path.downs === 1 && halfSiblings.has(id)
+      ? gender(sex, ['Meio-irmão', 'Meia-irmã', 'Meio-irmão/Meia-irmã'])
+      : kinshipLabel(path.ups, path.downs, sex);
 
   // E uma por cônjuge vigente da pessoa central (na prática, um só) resolve a
   // afinidade pelo lado dele: sogro, cunhado, enteado.
@@ -81,7 +86,7 @@ export function createKinshipResolver(
     if (ownUnion) return spouseLabel(ownUnion.status, targetSex);
 
     const blood = bloodFromCentral.get(targetId);
-    if (blood) return kinshipLabel(blood.ups, blood.downs, targetSex);
+    if (blood) return bloodLabel(targetId, blood, targetSex);
 
     // Direção 1 da afinidade: o alvo é parente de sangue do cônjuge do centro.
     for (const paths of bloodFromPartners) {
@@ -102,6 +107,20 @@ export function createKinshipResolver(
       if (named) return gender(targetSex, named);
       const relativeSex = graph.people.get(relativeId)?.sex ?? null;
       return `Cônjuge de ${kinshipLabel(path.ups, path.downs, relativeSex)}`;
+    }
+
+    // Sem união registrada, quem teve filho com um parente é nomeado pelo filho
+    // (RN-013): "Pai de Prima" diz mais que "Parente distante".
+    let closest: { path: BloodPath; childId: string } | null = null;
+    for (const childId of graph.childrenOf.get(targetId) ?? []) {
+      const path = bloodFromCentral.get(childId);
+      if (!path) continue;
+      if (!closest || path.ups + path.downs < closest.path.ups + closest.path.downs) closest = { path, childId };
+    }
+    if (closest) {
+      const childSex = graph.people.get(closest.childId)?.sex ?? null;
+      const role = gender(targetSex, ['Pai', 'Mãe', 'Pai/Mãe']);
+      return `${role} de ${closest.childId === centralId ? 'você' : bloodLabel(closest.childId, closest.path, childSex).toLowerCase()}`;
     }
 
     // Sem caminho nenhum. Para quem é da família isso é "não se sabe como, mas é
@@ -252,6 +271,30 @@ const BLOOD_LABELS: Record<string, Flexion> = {
   '2:3': ['Primo em 2º grau', 'Prima em 2º grau', 'Primo(a) em 2º grau'],
   '3:3': ['Primo em 3º grau', 'Prima em 3º grau', 'Primo(a) em 3º grau'],
 };
+
+/**
+ * Irmão por um lado só (RN-004): os dois têm exatamente um dos pais em comum, e
+ * o outro lado é conhecido em pelo menos um deles. Se nenhum dos dois tem o outro
+ * lado cadastrado, não há como saber — fica "Irmão".
+ */
+function halfSiblingsOf(personId: string, graph: Graph): Set<string> {
+  const half = new Set<string>();
+  const a = graph.people.get(personId);
+  if (!a) return half;
+  for (const parentId of [a.fatherId, a.motherId]) {
+    if (!parentId) continue;
+    for (const siblingId of graph.childrenOf.get(parentId) ?? []) {
+      const b = graph.people.get(siblingId);
+      if (!b || siblingId === personId) continue;
+      const sameFather = Boolean(a.fatherId && a.fatherId === b.fatherId);
+      const sameMother = Boolean(a.motherId && a.motherId === b.motherId);
+      if (sameFather === sameMother) continue;
+      const otherSideKnown = sameFather ? a.motherId || b.motherId : a.fatherId || b.fatherId;
+      if (otherSideKnown) half.add(siblingId);
+    }
+  }
+  return half;
+}
 
 function kinshipLabel(ups: number, downs: number, sex: string | null): string {
   const entry = BLOOD_LABELS[`${ups}:${downs}`];
