@@ -158,6 +158,18 @@ Regras implementadas hoje. O identificador (**RN-\***) é o que o código e os c
   Ter caminho **vale mais que o rótulo social**: o primo cadastrado como amigo continua sendo "Primo".
   A regra só decide o que fazer quando não há resposta.
 
+- **RN-028** — **Parente de sangue** da pessoa central é ela mesma, cada ascendente dela e toda a
+  descendência de cada ascendente (irmãos e meios-irmãos, tios, primos, sobrinhos, filhos, netos) —
+  o mesmo "sobe até o ancestral comum, depois desce" do RN-004, **sem** o limite de 8 passos. Quem só
+  entra na família por união não é: o cônjuge, o marido da tia, a esposa do primo, a mãe da
+  meia-irmã — nem a família deles.
+
+  A árvore tem o filtro **"Só parentes de sangue"**, desligado por padrão. Ligado, ela mostra só
+  esse grupo, e os números dos botões ("+N", pais escondidos) deixam de contar quem ficou de fora.
+  Buscar ou escolher no painel alguém que não é de sangue desliga o filtro, para a pessoa aparecer.
+  O filtro substituiu o antigo "Com cônjuges", que escondia os cônjuges mas deixava passar o pai do
+  primo quando se abriam os pais do primo.
+
 ## Listagem
 
 - **RN-005** — `GET /api/people` devolve a lista inteira, já com o parentesco calculado. Se vier

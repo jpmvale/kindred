@@ -55,7 +55,7 @@ describe('TreePage', () => {
     expect(await screen.findByText('Nenhuma pessoa cadastrada')).toBeInTheDocument();
   });
 
-  it('desligar "Com cônjuges" tira o cônjuge do desenho', async () => {
+  it('ligar "Só parentes de sangue" tira o cônjuge do desenho', async () => {
     const user = userEvent.setup();
     const miguel = pessoa('Miguel Souza', { isCentralUser: true });
     vi.mocked(peopleApi.getAll).mockResolvedValue([
@@ -75,7 +75,7 @@ describe('TreePage', () => {
     montar();
     expect(await screen.findByText('Fernanda Alves')).toBeInTheDocument();
 
-    await user.click(screen.getByLabelText('Com cônjuges'));
+    await user.click(screen.getByLabelText('Só parentes de sangue'));
 
     expect(screen.queryByText('Fernanda Alves')).not.toBeInTheDocument();
     expect(screen.getByText('Miguel Souza')).toBeInTheDocument();
