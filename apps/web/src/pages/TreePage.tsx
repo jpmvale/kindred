@@ -29,6 +29,7 @@ import 'reactflow/dist/style.css';
 import { useLoaderData } from 'react-router-dom';
 import type { Person } from '@kindred/types';
 import {
+  bloodRelatives,
   computeLayout,
   NODE_W,
   NODE_H,
@@ -513,7 +514,7 @@ function TreeContent() {
   // O que estava aberto na última visita (ou os pais e irmãos, na primeira).
   const [initial] = useState(() => loadTreeState(people));
   const [includeSiblings, setIncludeSiblings] = useState(initial.includeSiblings);
-  const [includeSpouses, setIncludeSpouses] = useState(initial.includeSpouses);
+  const [bloodOnly, setBloodOnly] = useState(initial.bloodOnly);
   const [expandedParents, setExpandedParents] = useState<Set<string>>(initial.expandedParents);
   const [expandedSideDown, setExpandedSideDown] = useState<Set<string>>(initial.expandedSideDown);
   const [hoveredPersonId, setHoveredPersonId] = useState<string | null>(null);
@@ -523,8 +524,8 @@ function TreeContent() {
   const [legendOpen, setLegendOpen] = useState(false);
 
   useEffect(() => {
-    saveTreeState(people, { expandedParents, expandedSideDown, includeSiblings, includeSpouses });
-  }, [people, expandedParents, expandedSideDown, includeSiblings, includeSpouses]);
+    saveTreeState(people, { expandedParents, expandedSideDown, includeSiblings, bloodOnly });
+  }, [people, expandedParents, expandedSideDown, includeSiblings, bloodOnly]);
   const containerRef = useRef<HTMLDivElement>(null);
 
   /** O card que disparou a última mudança: é dele que a família nova sai, e é ele que fica parado na tela. */
@@ -557,11 +558,11 @@ function TreeContent() {
         expandedParents,
         expandedSideDown,
         includeSiblings,
-        includeSpouses,
+        bloodOnly,
         onToggleParents,
         onToggleSideDown,
       }),
-    [people, expandedParents, expandedSideDown, includeSiblings, includeSpouses, onToggleParents, onToggleSideDown],
+    [people, expandedParents, expandedSideDown, includeSiblings, bloodOnly, onToggleParents, onToggleSideDown],
   );
 
   const empty = layout.nodes.length === 0;
@@ -705,6 +706,8 @@ function TreeContent() {
     (personId: string) => {
       pendingRevealRef.current = personId;
       setOrigin(null);
+      // Buscou a esposa do primo com o filtro de sangue ligado: o filtro sai, senão ela nunca apareceria.
+      if (bloodOnly && !bloodRelatives(people)?.has(personId)) setBloodOnly(false);
       const plan = revealPlan(personId, people);
       if (!plan) {
         const all = new Set(people.filter((p) => p.fatherId || p.motherId).map((p) => p.id));
@@ -719,7 +722,7 @@ function TreeContent() {
         setExpandedSideDown((prev) => new Set([...prev, ...plan.sideDown]));
       }
     },
-    [people],
+    [people, bloodOnly],
   );
 
   /** Escolher alguém no card de detalhe leva a árvore até ele (ADR-026) — abrindo o caminho, se preciso. */
@@ -944,16 +947,16 @@ function TreeContent() {
         />
         Com irmãos
       </label>
-      <label className="tree-chip">
+      <label className="tree-chip" title="Esconde quem entrou na família por casamento: marido de tia, esposa de primo, cônjuges">
         <input
           type="checkbox"
-          checked={includeSpouses}
+          checked={bloodOnly}
           onChange={(e) => {
             setOrigin(null);
-            setIncludeSpouses(e.target.checked);
+            setBloodOnly(e.target.checked);
           }}
         />
-        Com cônjuges
+        Só parentes de sangue
       </label>
     </>
   );
@@ -1074,7 +1077,7 @@ function TreeContent() {
                 <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-line" /></svg>
                 <span>Pais sem união cadastrada</span>
               </div>
-              {includeSpouses && (
+              {!bloodOnly && (
                 <>
                   <div className="tree-legend-row">
                     <svg width="26" height="12" aria-hidden><path d="M2 6 H24" className="legend-union" /><circle cx="13" cy="6" r="3" className="legend-knot" /></svg>

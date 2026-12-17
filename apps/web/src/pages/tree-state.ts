@@ -14,7 +14,8 @@ export interface TreeState {
   expandedParents: Set<string>;
   expandedSideDown: Set<string>;
   includeSiblings: boolean;
-  includeSpouses: boolean;
+  /** "Só parentes de sangue" ligado: some quem entrou na família por união. */
+  bloodOnly: boolean;
 }
 
 const KEY_PREFIX = 'kindred.arvore.';
@@ -27,7 +28,7 @@ export function defaultTreeState(people: Person[]): TreeState {
     expandedParents: new Set(central && hasParents ? [central.id] : []),
     expandedSideDown: new Set(),
     includeSiblings: true,
-    includeSpouses: true,
+    bloodOnly: false,
   };
 }
 
@@ -59,6 +60,8 @@ export function loadTreeState(people: Person[]): TreeState {
       parents?: string[];
       side?: string[];
       siblings?: boolean;
+      blood?: boolean;
+      /** Do antigo "Com cônjuges", que o filtro de sangue substituiu. */
       spouses?: boolean;
     };
     // Quem foi apagado desde a última visita sai da lista sem quebrar nada.
@@ -69,7 +72,8 @@ export function loadTreeState(people: Person[]): TreeState {
       expandedParents: keep(saved.parents),
       expandedSideDown: keep(saved.side),
       includeSiblings: saved.siblings ?? true,
-      includeSpouses: saved.spouses ?? true,
+      // Quem tinha desligado os cônjuges queria a árvore sem quem entra por casamento.
+      bloodOnly: saved.blood ?? saved.spouses === false,
     };
   } catch {
     return base;
@@ -86,7 +90,7 @@ export function saveTreeState(people: Person[], state: TreeState) {
         parents: [...state.expandedParents],
         side: [...state.expandedSideDown],
         siblings: state.includeSiblings,
-        spouses: state.includeSpouses,
+        blood: state.bloodOnly,
       }),
     );
   } catch {

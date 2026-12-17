@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Node, Edge } from 'reactflow';
 import type { Person, PersonUnion, UnionStatus } from '@kindred/types';
 import {
+  bloodRelatives,
   computeLayout,
   FAMILY_GAP,
   NODE_H,
@@ -51,14 +52,14 @@ function casar(a: Person, b: Person, id: string, status: UnionStatus = 'CURRENT'
 
 function layout(
   people: Person[],
-  opcoes: { comCônjuges?: boolean; paisAbertos?: string[]; ladosAbertos?: string[] } = {},
+  opcoes: { soSangue?: boolean; paisAbertos?: string[]; ladosAbertos?: string[] } = {},
 ) {
   return computeLayout({
     people,
     expandedParents: new Set(opcoes.paisAbertos ?? []),
     expandedSideDown: new Set(opcoes.ladosAbertos ?? []),
     includeSiblings: true,
-    includeSpouses: opcoes.comCônjuges ?? true,
+    bloodOnly: opcoes.soSangue ?? false,
     onToggleParents: () => {},
     onToggleSideDown: () => {},
   });
@@ -136,9 +137,9 @@ describe('computeLayout — casais', () => {
     expect(aresta.style?.strokeDasharray).toBeTruthy();
   });
 
-  it('some com cônjuges e uniões quando o filtro está desligado', () => {
+  it('some com cônjuges e uniões com "Só parentes de sangue" ligado', () => {
     const { todos } = família();
-    const { nodes, edges } = layout(todos, { comCônjuges: false });
+    const { nodes, edges } = layout(todos, { soSangue: true });
 
     expect(nodes.map((n) => n.id).sort()).toEqual(['eu', 'filha']);
     expect(uniões(edges)).toHaveLength(0);
@@ -209,7 +210,7 @@ describe('computeLayout — casais', () => {
     const irmã = pessoa('irmã', { fatherId: 'pai' });
 
     const semUniões = layout([pai, eu, irmã], { paisAbertos: ['eu'] });
-    const comFiltroDesligado = layout([pai, eu, irmã], { paisAbertos: ['eu'], comCônjuges: false });
+    const comFiltroDesligado = layout([pai, eu, irmã], { paisAbertos: ['eu'], soSangue: true });
 
     expect(semUniões.nodes.map((n) => n.position)).toEqual(
       comFiltroDesligado.nodes.map((n) => n.position),
@@ -306,6 +307,71 @@ describe('computeLayout — a família do cônjuge (BL-13)', () => {
         expect(ordenados[i] - ordenados[i - 1]).toBeGreaterThanOrEqual(PASSO);
       }
     }
+  });
+});
+
+describe('"Só parentes de sangue"', () => {
+  /**
+   * Avós maternos com duas filhas: a mãe e a tia. A tia casou com o Rui, e o
+   * primo é filho dos dois; o primo casou com a Bia. O pai teve a meia-irmã com
+   * a Carla. Eu sou casado com a Fernanda e temos uma filha.
+   */
+  function família() {
+    const avô = pessoa('avô', { sex: 'MALE' });
+    const avó = pessoa('avó', { sex: 'FEMALE' });
+    const pai = pessoa('pai', { sex: 'MALE' });
+    const mãe = pessoa('mãe', { sex: 'FEMALE', fatherId: 'avô', motherId: 'avó' });
+    const tia = pessoa('tia', { sex: 'FEMALE', fatherId: 'avô', motherId: 'avó' });
+    const rui = pessoa('rui', { sex: 'MALE' });
+    const paiDoRui = pessoa('paiDoRui', { sex: 'MALE' });
+    rui.fatherId = 'paiDoRui';
+    const primo = pessoa('primo', { sex: 'MALE', fatherId: 'rui', motherId: 'tia' });
+    const bia = pessoa('bia', { sex: 'FEMALE' });
+    const carla = pessoa('carla', { sex: 'FEMALE' });
+    const meiaIrmã = pessoa('meiaIrmã', { sex: 'FEMALE', fatherId: 'pai', motherId: 'carla' });
+    const eu = pessoa('eu', { isCentralUser: true, sex: 'MALE', fatherId: 'pai', motherId: 'mãe' });
+    const fernanda = pessoa('fernanda', { sex: 'FEMALE' });
+    const filha = pessoa('filha', { fatherId: 'eu', motherId: 'fernanda' });
+    casar(tia, rui, 'u-tia');
+    casar(primo, bia, 'u-primo');
+    casar(eu, fernanda, 'u-eu');
+    casar(pai, mãe, 'u-pais');
+    casar(pai, carla, 'u-carla', 'ENDED');
+    return [avô, avó, pai, mãe, tia, rui, paiDoRui, primo, bia, carla, meiaIrmã, eu, fernanda, filha];
+  }
+
+  const tudoAberto = { paisAbertos: ['eu', 'mãe', 'primo', 'meiaIrmã', 'rui'], ladosAbertos: ['mãe'] };
+
+  it('separa quem é de sangue de quem entrou por casamento', () => {
+    const sangue = bloodRelatives(família())!;
+
+    expect([...sangue].sort()).toEqual(['avó', 'avô', 'eu', 'filha', 'meiaIrmã', 'mãe', 'pai', 'primo', 'tia'].sort());
+  });
+
+  it('sem pessoa central não filtra ninguém', () => {
+    expect(bloodRelatives([pessoa('a'), pessoa('b')])).toBeNull();
+  });
+
+  it('desligado, a árvore mostra os agregados', () => {
+    const ids = layout(família(), tudoAberto).nodes.map((n) => n.id);
+
+    expect(ids).toEqual(expect.arrayContaining(['rui', 'bia', 'carla', 'fernanda', 'paiDoRui']));
+  });
+
+  it('ligado, tira marido de tia, esposa de primo, a mãe da meia-irmã e o cônjuge', () => {
+    const { nodes, edges } = layout(família(), { ...tudoAberto, soSangue: true });
+    const ids = nodes.map((n) => n.id).sort();
+
+    expect(ids).toEqual(['avó', 'avô', 'eu', 'filha', 'meiaIrmã', 'mãe', 'pai', 'primo', 'tia'].sort());
+    // A união dos meus pais é entre dois de sangue (os dois são meus ascendentes): fica.
+    expect(uniões(edges).map((e) => e.id)).toEqual(['eu-u-pais']);
+  });
+
+  it('ligado, o botão de pais não conta o pai que não é de sangue', () => {
+    const { nodes } = layout(família(), { paisAbertos: ['eu', 'mãe'], ladosAbertos: ['mãe'], soSangue: true });
+
+    // O primo tem pai (Rui) e mãe (a tia) cadastrados; a tia já está desenhada e o Rui não conta.
+    expect(dados(nó(nodes, 'primo')).hiddenParentsCount).toBe(0);
   });
 });
 

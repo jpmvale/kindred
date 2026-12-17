@@ -158,6 +158,51 @@ function partnerIdsByPerson(unions: UnionLink[]): Map<string, string[]> {
 
 // ─── Quem aparece ─────────────────────────────────────────────────────────────
 
+/**
+ * Os parentes de sangue da pessoa central: ela, todos os ascendentes dela e toda
+ * a descendência de cada um deles — irmãos, meios-irmãos, tios, primos,
+ * sobrinhos, filhos e netos. Quem entra na família só por união (o cônjuge, o
+ * marido da tia, a esposa do primo, a mãe da meia-irmã) fica de fora, e a
+ * família dele também. É o mesmo "sobe até o ancestral comum, depois desce" do
+ * RN-004, sem o limite de passos: um primo de 5º grau continua sendo de sangue.
+ *
+ * Sem pessoa central não há em relação a quem medir: devolve `null` (sem filtro).
+ */
+export function bloodRelatives(people: Person[]): Set<string> | null {
+  const central = people.find((p) => p.isCentralUser);
+  if (!central) return null;
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const childrenOf = new Map<string, string[]>();
+  for (const p of people) {
+    for (const pid of [p.fatherId, p.motherId]) {
+      if (!pid) continue;
+      if (!childrenOf.has(pid)) childrenOf.set(pid, []);
+      childrenOf.get(pid)!.push(p.id);
+    }
+  }
+
+  const ancestors = [central.id];
+  const seenUp = new Set(ancestors);
+  for (let head = 0; head < ancestors.length; head++) {
+    const person = byId.get(ancestors[head]);
+    for (const pid of [person?.fatherId, person?.motherId]) {
+      if (!pid || !byId.has(pid) || seenUp.has(pid)) continue;
+      seenUp.add(pid);
+      ancestors.push(pid);
+    }
+  }
+
+  const blood = new Set<string>();
+  const down = [...ancestors];
+  while (down.length > 0) {
+    const id = down.pop()!;
+    if (blood.has(id)) continue;
+    blood.add(id);
+    down.push(...(childrenOf.get(id) ?? []));
+  }
+  return blood;
+}
+
 export interface VisiblePeople {
   people: Person[];
   /**
@@ -173,7 +218,6 @@ export function buildVisiblePeople(
   expandedParents: Set<string>,
   expandedSideDown: Set<string>,
   includeSiblings: boolean,
-  includeSpouses: boolean,
 ): VisiblePeople {
   const pmap = new Map(people.map((p) => [p.id, p]));
   const childrenOf = new Map<string, Set<string>>();
@@ -271,37 +315,35 @@ export function buildVisiblePeople(
   // Cônjuges por último, sobre quem o sangue já trouxe: assim o cônjuge de alguém
   // que só apareceu numa expansão também aparece.
   const inLawIds = new Set<string>();
-  if (includeSpouses) {
-    const partnersOf = partnerIdsByPerson(collectUnions(people));
-    const addPartners = (ids: string[]) => {
-      for (const id of ids) {
-        for (const partnerId of partnersOf.get(id) ?? []) {
-          if (!pmap.has(partnerId) || visible.has(partnerId)) continue;
-          visible.add(partnerId);
-          inLawIds.add(partnerId);
-        }
-      }
-    };
-
-    addPartners([...visible]);
-
-    // A família do cônjuge só entra quando ele é expandido: a árvore é de sangue,
-    // e trazer a linha do sogro sem pedir dobraria o tamanho dela (RN-013 dá o
-    // nome — sogro, cunhado —, mas quem decide se aparece é quem está olhando).
-    const before = new Set(visible);
-    for (const id of [...inLawIds]) {
-      addAncestors(id);
-      if (includeSiblings && expandedSideDown.has(id)) {
-        addSiblingsAndCousinBranches(id);
+  const partnersOf = partnerIdsByPerson(collectUnions(people));
+  const addPartners = (ids: string[]) => {
+    for (const id of ids) {
+      for (const partnerId of partnersOf.get(id) ?? []) {
+        if (!pmap.has(partnerId) || visible.has(partnerId)) continue;
+        visible.add(partnerId);
+        inLawIds.add(partnerId);
       }
     }
-    const inLawFamily = [...visible].filter((id) => !before.has(id));
-    for (const id of inLawFamily) inLawIds.add(id);
+  };
 
-    // Mais uma volta, para o cunhado não aparecer sozinho enquanto todo o resto
-    // da árvore aparece em casal. Só uma: a lista percorrida não cresce de novo.
-    addPartners(inLawFamily);
+  addPartners([...visible]);
+
+  // A família do cônjuge só entra quando ele é expandido: a árvore é de sangue,
+  // e trazer a linha do sogro sem pedir dobraria o tamanho dela (RN-013 dá o
+  // nome — sogro, cunhado —, mas quem decide se aparece é quem está olhando).
+  const before = new Set(visible);
+  for (const id of [...inLawIds]) {
+    addAncestors(id);
+    if (includeSiblings && expandedSideDown.has(id)) {
+      addSiblingsAndCousinBranches(id);
+    }
   }
+  const inLawFamily = [...visible].filter((id) => !before.has(id));
+  for (const id of inLawFamily) inLawIds.add(id);
+
+  // Mais uma volta, para o cunhado não aparecer sozinho enquanto todo o resto
+  // da árvore aparece em casal. Só uma: a lista percorrida não cresce de novo.
+  addPartners(inLawFamily);
 
   return { people: people.filter((p) => visible.has(p.id)), inLawIds };
 }
@@ -313,7 +355,12 @@ export interface LayoutOptions {
   expandedParents: Set<string>;
   expandedSideDown: Set<string>;
   includeSiblings: boolean;
-  includeSpouses: boolean;
+  /**
+   * "Só parentes de sangue": a árvore fica só com quem tem laço de sangue com a
+   * pessoa central — ver `bloodRelatives`. Marido de tia, esposa de primo, a mãe
+   * da meia-irmã e o próprio cônjuge saem, e com eles as uniões.
+   */
+  bloodOnly: boolean;
   onToggleParents: (personId: string) => void;
   onToggleSideDown: (personId: string) => void;
 }
@@ -330,21 +377,20 @@ export interface FamilyGroup {
 }
 
 export function computeLayout({
-  people: allPeople,
+  people: everyone,
   expandedParents,
   expandedSideDown,
   includeSiblings,
-  includeSpouses,
+  bloodOnly,
   onToggleParents,
   onToggleSideDown,
 }: LayoutOptions): { nodes: Node[]; edges: Edge[]; familyGroups: FamilyGroup[] } {
-  const { people: visiblePeople } = buildVisiblePeople(
-    allPeople,
-    expandedParents,
-    expandedSideDown,
-    includeSiblings,
-    includeSpouses,
-  );
+  // O filtro age antes de tudo: quem não é de sangue some do universo do layout,
+  // e não só do desenho — assim os números dos botões ("+3", pais escondidos)
+  // também não contam o tio por casamento nem a família dele.
+  const blood = bloodOnly ? bloodRelatives(everyone) : null;
+  const allPeople = blood ? everyone.filter((p) => blood.has(p.id)) : everyone;
+  const { people: visiblePeople } = buildVisiblePeople(allPeople, expandedParents, expandedSideDown, includeSiblings);
   const allPeopleById = new Map(allPeople.map((p) => [p.id, p]));
   const allChildrenOf = new Map<string, Set<string>>();
   for (const p of allPeople) {
@@ -359,7 +405,7 @@ export function computeLayout({
   // uma fileira longa vão para fileiras de baixo, em colunas (ADR-031). Quem
   // empilha sai do layout inteiro — posicionamento, casais, espaçamento — e volta no fim,
   // pendurado na coluna de um irmão que ficou.
-  const stacks = planStacks(visiblePeople, visibleIds, allChildrenOf, includeSpouses ? collectUnions(allPeople) : []);
+  const stacks = planStacks(visiblePeople, visibleIds, allChildrenOf, collectUnions(allPeople));
   const riderIds = new Set(stacks.flatMap((stack) => stack.riders));
   const people = visiblePeople.filter((p) => !riderIds.has(p.id));
   const layoutIds = new Set(people.map((p) => p.id));
@@ -383,9 +429,7 @@ export function computeLayout({
   }
 
   const central = people.find((p) => p.isCentralUser);
-  const unions = includeSpouses ? collectUnions(allPeople).filter(
-    (u) => layoutIds.has(u.aId) && layoutIds.has(u.bId),
-  ) : [];
+  const unions = collectUnions(allPeople).filter((u) => layoutIds.has(u.aId) && layoutIds.has(u.bId));
   // O que o layout trata como casal é mais que a união registrada: quem tem um
   // filho em comum também anda junto (ADR-022). Na base real, **todos** os
   // filhos com pai e mãe cadastrados têm os pais sem união nenhuma registrada.
