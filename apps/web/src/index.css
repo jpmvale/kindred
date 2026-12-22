@@ -1976,6 +1976,12 @@ button:disabled {
   color: var(--cal-death-fg);
 }
 
+.calendar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .calendar-toggle {
   display: inline-flex;
   align-items: center;

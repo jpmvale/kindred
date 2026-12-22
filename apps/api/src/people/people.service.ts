@@ -9,7 +9,8 @@ import { CreatePersonDto } from './dto/create-person.dto';
 import { UpdatePersonDto } from './dto/update-person.dto';
 import {
   computeKinship,
-  createKinshipResolver,
+  createKinshipDetailResolver,
+  type Kinship,
   type PersonNode,
 } from './kinship.util';
 import { normalizeForSearch } from './search.util';
@@ -245,10 +246,15 @@ export class PeopleService {
       ]);
 
       const kinshipOf = this.kinshipResolverFor(people, unions);
-      return people.map((p) => ({
-        ...withUnionRefs(p),
-        kinshipDegree: kinshipOf(p.id),
-      }));
+      return people.map((p) => {
+        const { label, degree } = kinshipOf(p.id);
+        return {
+          ...withUnionRefs(p),
+          kinshipDegree: label,
+          // Só aqui: é o calendário que filtra pelo número (RN-029).
+          kinshipDistance: degree,
+        };
+      });
     }
 
     // Paginado: varre a base **enxuta** da conta (ADR-014). Parentesco precisa
@@ -270,7 +276,7 @@ export class PeopleService {
     const kinshipOf = this.kinshipResolverFor(people, unions);
     const enriched = people.map((p) => ({
       ...p,
-      kinshipDegree: kinshipOf(p.id),
+      kinshipDegree: kinshipOf(p.id).label,
     }));
 
     const page = query?.page ?? 1;
@@ -357,11 +363,11 @@ export class PeopleService {
   private kinshipResolverFor(
     people: (PersonNode & { isCentralUser: boolean })[],
     unions: { partnerAId: string; partnerBId: string; status: UnionStatus }[],
-  ): (id: string) => string | null {
+  ): (id: string) => Kinship {
     const central = people.find((p) => p.isCentralUser);
-    if (!central) return () => null;
+    if (!central) return () => ({ label: null, degree: null });
 
-    return createKinshipResolver(central.id, people, unions);
+    return createKinshipDetailResolver(central.id, people, unions);
   }
 
   /**

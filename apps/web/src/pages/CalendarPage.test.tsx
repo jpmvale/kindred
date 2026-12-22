@@ -17,6 +17,7 @@ const pessoa = (name: string, birthDate: string, over: Partial<Person> = {}): Pe
     birthDate,
     relationshipType: 'FAMILY',
     isCentralUser: false,
+    kinshipDistance: 1,
     ...over,
   }) as Person;
 
@@ -116,6 +117,9 @@ describe('CalendarPage', () => {
 });
 
 describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
+  const ligarFalecimentos = () =>
+    userEvent.click(screen.getByRole('checkbox', { name: /Mostrar falecimentos/ }));
+
   const MORTOS = [
     pessoa('Vivo Silva', '1990-07-10'),
     // Faleceu em julho, nasceu em julho: as duas datas caem no mês aberto.
@@ -128,6 +132,7 @@ describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
     vi.mocked(peopleApi.getAll).mockResolvedValue(MORTOS);
     montar();
     await screen.findByRole('heading', { level: 2 });
+    await ligarFalecimentos();
 
     const nascimento = screen.getByTitle('Antônio Souza — faria 94 anos');
     const falecimento = screen.getByTitle('Antônio Souza — 16 anos de falecimento');
@@ -143,6 +148,7 @@ describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
     vi.mocked(peopleApi.getAll).mockResolvedValue(MORTOS);
     montar();
     await screen.findByRole('heading', { level: 2 });
+    await ligarFalecimentos();
 
     expect(screen.getByTitle('Maria Souza — faria 91 anos')).toHaveClass('is-memorial');
     expect(falecimentos().map((c) => c[0])).toEqual(['Antônio Souza']);
@@ -152,6 +158,7 @@ describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
     vi.mocked(peopleApi.getAll).mockResolvedValue(MORTOS);
     montar();
     await screen.findByRole('heading', { level: 2 });
+    await ligarFalecimentos();
 
     const vivo = screen.getByTitle('Vivo Silva — faz 36 anos');
     expect(vivo).toHaveClass('is-birthday');
@@ -162,6 +169,7 @@ describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
     vi.mocked(peopleApi.getAll).mockResolvedValue(MORTOS);
     montar();
     await screen.findByRole('heading', { level: 2 });
+    await ligarFalecimentos();
 
     // Aniversários: o vivo e os dois falecidos, por data. Quem já se foi leva a
     // vela junto, senão a linha não se distingue da de quem está vivo.
@@ -174,35 +182,58 @@ describe('CalendarPage — falecimentos (BL-07, RN-020)', () => {
     expect(falecimentos()).toEqual([['Antônio Souza', '12/07/2027', '350']]);
   });
 
-  it('desmarcar "Mostrar falecimentos" devolve o calendário ao que era', async () => {
-    const user = userEvent.setup();
+  it('abre sem os falecimentos: nem as datas, nem a lista, nem a legenda', async () => {
     vi.mocked(peopleApi.getAll).mockResolvedValue(MORTOS);
     montar();
     await screen.findByRole('heading', { level: 2 });
 
-    await user.click(screen.getByRole('checkbox', { name: /Mostrar falecimentos/ }));
-
+    expect(screen.getByRole('checkbox', { name: /Mostrar falecimentos/ })).not.toBeChecked();
     expect(screen.queryByTitle(/Antônio Souza/)).not.toBeInTheDocument();
     expect(screen.queryByTitle(/Maria Souza/)).not.toBeInTheDocument();
     expect(screen.getByTitle('Vivo Silva — faz 36 anos')).toBeInTheDocument();
     expect(proximos().map((c) => c[0])).toEqual(['Vivo Silva']);
-    // a segunda tabela some junto
     expect(
       screen.queryByRole('heading', { name: /Próximas 5 datas de falecimento/ }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText('Aniversário (falecido)')).not.toBeInTheDocument();
   });
 
-  it('a legenda explica as três marcas, e some com o filtro', async () => {
-    const user = userEvent.setup();
+  it('a legenda explica as três marcas quando os falecimentos estão ligados', async () => {
     vi.mocked(peopleApi.getAll).mockResolvedValue(MORTOS);
     montar();
     await screen.findByRole('heading', { level: 2 });
+    await ligarFalecimentos();
 
     expect(screen.getByText('Aniversário (falecido)')).toBeInTheDocument();
     expect(screen.getByText('Falecimento')).toBeInTheDocument();
+  });
+});
 
-    await user.click(screen.getByRole('checkbox', { name: /Mostrar falecimentos/ }));
-    expect(screen.queryByText('Aniversário (falecido)')).not.toBeInTheDocument();
+describe('CalendarPage — só parentes até 3º grau (RN-029)', () => {
+  const filtro = () => screen.getByRole('checkbox', { name: /Só parentes até 3º grau/ });
+  const FAMILIA = [
+    pessoa('Prima Terceira', '1990-08-01', { kinshipDistance: 3 }),
+    pessoa('Parente Quarto', '1990-08-02', { kinshipDistance: 4 }),
+  ];
+
+  it('abre ligado, e desligar traz os parentes mais distantes', async () => {
+    vi.mocked(peopleApi.getAll).mockResolvedValue(FAMILIA);
+    montar();
+    await screen.findByRole('heading', { level: 2 });
+
+    expect(filtro()).toBeChecked();
+    expect(proximos().map((c) => c[0])).toEqual(['Prima Terceira']);
+
+    await userEvent.click(filtro());
+    expect(proximos().map((c) => c[0])).toEqual(['Prima Terceira', 'Parente Quarto']);
+  });
+
+  it('se o filtro esconde todo mundo, não diz que não há ninguém cadastrado', async () => {
+    vi.mocked(peopleApi.getAll).mockResolvedValue([FAMILIA[1]]);
+    montar();
+    expect(
+      await screen.findByText('Nenhum aniversário com estes filtros.'),
+    ).toBeInTheDocument();
   });
 });
 

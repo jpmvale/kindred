@@ -59,6 +59,21 @@ function isDeceased(person: Person): boolean {
   return Boolean(person.deceased) || Boolean(person.deathDate);
 }
 
+/** Até que grau o calendário mostra por padrão (RN-029). */
+export const CLOSE_DEGREE = 3;
+
+/**
+ * RN-029: o filtro tira o **parente** de grau maior que o 3º, e o da família sem
+ * caminho conhecido ("Parente distante"). Amigo e conhecido não têm grau — quem
+ * os cadastrou quer lembrar deles, então o filtro não os alcança.
+ */
+export function isCloseEnough(person: Person): boolean {
+  if (person.isCentralUser) return true;
+  if (typeof person.kinshipDistance === 'number')
+    return person.kinshipDistance <= CLOSE_DEGREE;
+  return person.relationshipType !== 'FAMILY';
+}
+
 /**
  * Transforma as pessoas nas datas que o calendário desenha.
  *

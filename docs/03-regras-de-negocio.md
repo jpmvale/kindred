@@ -202,13 +202,28 @@ Regras implementadas hoje. O identificador (**RN-\***) é o que o código e os c
   Quem faleceu rende as duas últimas. Sabendo-se que faleceu mas não quando (RN-006), entra só pelo
   nascimento. Quem não tem data nenhuma não entra.
 
-  As datas de falecimento podem ser **desligadas** por um filtro, ligado por padrão: é assunto que
-  nem todo dia se quer ter na frente. Desligado, o calendário volta a ser só o aniversário de quem
-  está vivo.
+  As duas datas de quem faleceu ficam atrás do filtro **"Mostrar falecimentos"**, **desligado por
+  padrão**: é assunto que nem todo dia se quer ter na frente. Desligado, o calendário é só o
+  aniversário de quem está vivo.
 
   No rodapé são **duas listas**: os próximos 5 aniversários (com os de falecidos marcados) e as
   próximas 5 datas de falecimento. Separadas porque respondem a perguntas diferentes — a quem dar
-  parabéns, e de quem lembrar.
+  parabéns, e de quem lembrar. A segunda só aparece com os falecimentos ligados.
+
+- **RN-029** — O calendário abre com o filtro **"Só parentes até 3º grau"** ligado: dali em diante a
+  data já não diz muito. Desligar mostra todo mundo. Vale para as três datas da RN-020.
+
+  O grau é o **mesmo dos rótulos** (RN-004): o maior lado do caminho até o ancestral comum. Até o 3º
+  entram pais, irmãos, filhos, avós, tios, primos, sobrinhos, bisavós, tios-avós e os primos em 2º e
+  3º grau; ficam de fora trisavós e "Parente de 4º grau" em diante. **Não é** a contagem do Código
+  Civil, em que o primo já é 4º grau.
+
+  - **afinidade** conta o grau do parente por quem a pessoa entrou na família: o marido da tia vale o
+    grau da tia, e o sogro, o que ele tem com o cônjuge. Cônjuge e ex-cônjuge da pessoa central
+    sempre aparecem;
+  - **"Parente distante"** (sem caminho conhecido) fica de fora;
+  - **amigos, conhecidos e outros** sem grau (RN-015) continuam aparecendo: o filtro é sobre
+    parentes, e quem os cadastrou quer lembrar deles.
 
 ## Backup e restauração
 
