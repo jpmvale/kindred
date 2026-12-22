@@ -4,9 +4,11 @@ import type { Person } from '@kindred/types';
 import { MOBILE_QUERY, useMediaQuery } from '../use-media-query';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import {
+  CLOSE_DEGREE,
   buildEntries,
   entriesByDay,
   entryTitle,
+  isCloseEnough,
   nextOccurrences,
   type CalendarEntry,
   type CalendarEntryKind,
@@ -143,16 +145,17 @@ export default function CalendarPage() {
     const now = new Date();
     return { year: now.getFullYear(), monthIndex: now.getMonth() };
   });
-  // Ligado por padrão: as datas de falecimento são o ponto do BL-07. Desligar
-  // devolve o calendário ao que ele era — só aniversário de quem está vivo.
-  const [showDeaths, setShowDeaths] = useState(true);
+  // O calendário abre respondendo "a quem eu dou parabéns?": só quem está vivo
+  // (RN-020) e só parente próximo (RN-029). O resto está a um toque.
+  const [showDeaths, setShowDeaths] = useState(false);
+  const [closeOnly, setCloseOnly] = useState(true);
 
   const { year, monthIndex } = cursor;
   const currentMonthDate = new Date(year, monthIndex, 1);
 
   const entries = useMemo(
-    () => buildEntries(people, showDeaths),
-    [people, showDeaths],
+    () => buildEntries(closeOnly ? people.filter(isCloseEnough) : people, showDeaths),
+    [people, showDeaths, closeOnly],
   );
 
   const daysInMonth = getDaysInMonth(year, monthIndex);
@@ -224,14 +227,27 @@ export default function CalendarPage() {
           <h1>Calendário</h1>
           <p className="page-subtitle">Aniversários do mês e quem vem em seguida.</p>
         </div>
-        <label className="calendar-toggle">
-          <input
-            type="checkbox"
-            checked={showDeaths}
-            onChange={(e) => setShowDeaths(e.target.checked)}
-          />
-          Mostrar falecimentos
-        </label>
+        <div className="calendar-filters">
+          <label
+            className="calendar-toggle"
+            title="Esconde os parentes mais distantes que primos em 3º grau. Amigos e conhecidos continuam aparecendo."
+          >
+            <input
+              type="checkbox"
+              checked={closeOnly}
+              onChange={(e) => setCloseOnly(e.target.checked)}
+            />
+            Só parentes até {CLOSE_DEGREE}º grau
+          </label>
+          <label className="calendar-toggle">
+            <input
+              type="checkbox"
+              checked={showDeaths}
+              onChange={(e) => setShowDeaths(e.target.checked)}
+            />
+            Mostrar falecimentos
+          </label>
+        </div>
       </div>
 
       <div className="calendar-card">
@@ -297,14 +313,14 @@ export default function CalendarPage() {
       <UpcomingTable
         title="Próximos 5 aniversários"
         entries={nextBirthdays}
-        empty="Nenhum aniversário cadastrado."
+        empty={people.length > 0 ? 'Nenhum aniversário com estes filtros.' : 'Nenhum aniversário cadastrado.'}
       />
 
       {showDeaths && (
         <UpcomingTable
           title="Próximas 5 datas de falecimento"
           entries={nextDeaths}
-          empty="Nenhuma data de falecimento cadastrada."
+          empty={closeOnly ? `Nenhuma data de falecimento até o ${CLOSE_DEGREE}º grau.` : 'Nenhuma data de falecimento cadastrada.'}
         />
       )}
     </div>

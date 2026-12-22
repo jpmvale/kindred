@@ -4,6 +4,7 @@ import {
   buildEntries,
   entriesByDay,
   entryTitle,
+  isCloseEnough,
   nextOccurrences,
   yearsAt,
   type CalendarEntry,
@@ -67,6 +68,27 @@ describe('buildEntries (RN-020)', () => {
   it('a chave separa as duas datas da mesma pessoa', () => {
     const chaves = buildEntries([FALECIDO], true).map((e) => e.key);
     expect(new Set(chaves).size).toBe(2);
+  });
+});
+
+describe('isCloseEnough (RN-029)', () => {
+  it('passa até o 3º grau e barra do 4º em diante', () => {
+    expect(isCloseEnough(pessoa('Primo', { kinshipDistance: 2 }))).toBe(true);
+    expect(isCloseEnough(pessoa('Bisavó', { kinshipDistance: 3 }))).toBe(true);
+    expect(isCloseEnough(pessoa('Longe', { kinshipDistance: 4 }))).toBe(false);
+  });
+
+  it('barra o "Parente distante", que é da família mas não tem caminho', () => {
+    expect(isCloseEnough(pessoa('Distante', { kinshipDistance: null }))).toBe(false);
+  });
+
+  it('não alcança amigo nem conhecido, que não têm grau', () => {
+    const amigo = { relationshipType: 'FRIEND', kinshipDistance: null } as const;
+    expect(isCloseEnough(pessoa('Amiga', amigo))).toBe(true);
+  });
+
+  it('a pessoa central sempre passa', () => {
+    expect(isCloseEnough(pessoa('Eu', { isCentralUser: true }))).toBe(true);
   });
 });
 

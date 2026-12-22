@@ -48,6 +48,12 @@ export interface Person {
    * sangue (RN-004), cônjuge/ex (RN-012) e afinidade (RN-013).
    */
   kinshipDegree?: string | null;
+  /**
+   * O mesmo grau em número (0 para a pessoa central e o cônjuge, 2 para tios e
+   * primos), ou nulo sem caminho conhecido (RN-029). Só vem na listagem
+   * completa de `GET /api/people`, que é o que o calendário consome.
+   */
+  kinshipDistance?: number | null;
   createdAt: string;
   updatedAt: string;
 }

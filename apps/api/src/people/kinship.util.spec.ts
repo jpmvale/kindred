@@ -1,5 +1,6 @@
 import {
   computeKinship,
+  createKinshipDetailResolver,
   createKinshipResolver,
   type UnionEdge,
 } from './kinship.util';
@@ -253,6 +254,50 @@ describe('computeKinship', () => {
       // A beatriz é irmã e continua irmã, mesmo com o marido no grafo.
       expect(kinship('beatriz')).toBe('Irmã');
     });
+  });
+});
+
+describe('grau em número (RN-029)', () => {
+  const unioes: UnionEdge[] = [
+    ...UNIONS,
+    { partnerAId: 'diego', partnerBId: 'estranho', status: 'CURRENT' },
+  ];
+  const resolver = createKinshipDetailResolver('miguel', PEOPLE, unioes);
+
+  it.each([
+    ['miguel', 0],
+    ['fernanda', 0], // esposa
+    ['carlos', 1], // pai
+    ['beatriz', 1], // irmã
+    ['antonio', 2], // avô
+    ['paulo', 2], // tio
+    ['diego', 2], // primo
+    ['heitor', 1], // sogro: o grau que ele tem com a esposa
+    ['rafael', 1], // cunhado: o grau da irmã
+    ['estranho', 2], // cônjuge do primo: o grau do primo
+    ['gilberto', null], // pai da ex: "Parente distante"
+    ['joana', null], // amiga
+  ])('%s → %s', (id, degree) => {
+    expect(resolver(id).degree).toBe(degree);
+  });
+
+  it('é o mesmo número que o rótulo diz', () => {
+    // Uma linha direta de pais: p0 é o centro, p5 o quinto ascendente; o
+    // `primo` desce três gerações a partir do bisavô (p3).
+    const linha = Array.from({ length: 6 }, (_, i) => ({
+      id: `p${i}`,
+      fatherId: i < 5 ? `p${i + 1}` : null,
+      motherId: null,
+      sex: 'MALE',
+    }));
+    const primo = [
+      { id: 'tioavo', fatherId: 'p3', motherId: null, sex: 'MALE' },
+      { id: 'filho', fatherId: 'tioavo', motherId: null, sex: 'MALE' },
+      { id: 'primo', fatherId: 'filho', motherId: null, sex: 'MALE' },
+    ];
+    const grau = createKinshipDetailResolver('p0', [...linha, ...primo]);
+    expect(grau('primo')).toEqual({ label: 'Primo em 3º grau', degree: 3 });
+    expect(grau('p5')).toEqual({ label: 'Parente de 5º grau', degree: 5 });
   });
 });
 

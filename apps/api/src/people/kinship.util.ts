@@ -9,7 +9,7 @@
  * **A travessia acontece uma vez, não uma por pessoa** (ADR-012). Uma busca em
  * largura a partir da pessoa central já visita todo mundo alcançável, então o
  * grau de cada um é leitura de mapa. Quem precisa do grau da lista inteira usa o
- * `createKinshipResolver`; o `computeKinship` de uma pessoa só é um atalho por
+ * `createKinshipResolver` (ou o `createKinshipDetailResolver`, com a distância); o `computeKinship` de uma pessoa só é um atalho por
  * cima dele.
  */
 
@@ -37,6 +37,19 @@ const MAX_STEPS = 8;
 
 type BloodPath = { ups: number; downs: number };
 
+/** O parentesco de alguém com a pessoa central: o nome dele e a distância. */
+export type Kinship = {
+  /** "Tia", "Cunhado", "Parente distante"… ou `null` (RN-015). */
+  label: string | null;
+  /**
+   * O grau em número, na mesma conta do rótulo ("Prima em 2º grau" é 2): o maior
+   * lado do caminho até o ancestral comum. Quem é parente por afinidade tem o
+   * grau do parente por quem entrou na família. `null` quando não há caminho
+   * nenhum (RN-029).
+   */
+  degree: number | null;
+};
+
 type Graph = {
   people: Map<string, PersonNode>;
   childrenOf: Map<string, string[]>;
@@ -50,11 +63,11 @@ type Graph = {
  * É isto que torna a listagem viável: antes, cada pessoa remontava o grafo e
  * fazia a própria busca, o que dava um custo quadrático (ADR-012).
  */
-export function createKinshipResolver(
+export function createKinshipDetailResolver(
   centralId: string,
   allPeople: PersonNode[],
   unions: UnionEdge[] = [],
-): (targetId: string) => string | null {
+): (targetId: string) => Kinship {
   const graph = buildGraph(allPeople);
   const unionsOf = indexUnionsByPerson(unions);
 
@@ -72,8 +85,8 @@ export function createKinshipResolver(
     .filter((union) => union.status === 'CURRENT')
     .map((union) => bloodPathsFrom(otherSide(union, centralId), graph));
 
-  return (targetId: string): string | null => {
-    if (targetId === centralId) return 'Você';
+  return (targetId: string): Kinship => {
+    if (targetId === centralId) return { label: 'Você', degree: 0 };
 
     const target = graph.people.get(targetId);
     const targetSex = target?.sex ?? null;
@@ -83,18 +96,27 @@ export function createKinshipResolver(
     const ownUnion = (unionsOf.get(targetId) ?? []).find(
       (union) => otherSide(union, targetId) === centralId,
     );
-    if (ownUnion) return spouseLabel(ownUnion.status, targetSex);
+    if (ownUnion)
+      return { label: spouseLabel(ownUnion.status, targetSex), degree: 0 };
 
     const blood = bloodFromCentral.get(targetId);
-    if (blood) return bloodLabel(targetId, blood, targetSex);
+    if (blood)
+      return {
+        label: bloodLabel(targetId, blood, targetSex),
+        degree: degreeOf(blood),
+      };
 
     // Direção 1 da afinidade: o alvo é parente de sangue do cônjuge do centro.
     for (const paths of bloodFromPartners) {
       const path = paths.get(targetId);
       if (!path) continue;
       const named = IN_LAW_VIA_SPOUSE[`${path.ups}:${path.downs}`];
-      if (named) return gender(targetSex, named);
-      return `${kinshipLabel(path.ups, path.downs, targetSex)} do cônjuge`;
+      return {
+        label: named
+          ? gender(targetSex, named)
+          : `${kinshipLabel(path.ups, path.downs, targetSex)} do cônjuge`,
+        degree: degreeOf(path),
+      };
     }
 
     // Direção 2: o alvo é cônjuge de um parente de sangue do centro.
@@ -104,9 +126,13 @@ export function createKinshipResolver(
       const path = bloodFromCentral.get(relativeId);
       if (!path) continue;
       const named = IN_LAW_VIA_RELATIVE[`${path.ups}:${path.downs}`];
-      if (named) return gender(targetSex, named);
       const relativeSex = graph.people.get(relativeId)?.sex ?? null;
-      return `Cônjuge de ${kinshipLabel(path.ups, path.downs, relativeSex)}`;
+      return {
+        label: named
+          ? gender(targetSex, named)
+          : `Cônjuge de ${kinshipLabel(path.ups, path.downs, relativeSex)}`,
+        degree: degreeOf(path),
+      };
     }
 
     // Sem união registrada, quem teve filho com um parente é nomeado pelo filho
@@ -124,14 +150,30 @@ export function createKinshipResolver(
     if (closest) {
       const childSex = graph.people.get(closest.childId)?.sex ?? null;
       const role = gender(targetSex, ['Pai', 'Mãe', 'Pai/Mãe']);
-      return `${role} de ${closest.childId === centralId ? 'você' : bloodLabel(closest.childId, closest.path, childSex).toLowerCase()}`;
+      return {
+        label: `${role} de ${closest.childId === centralId ? 'você' : bloodLabel(closest.childId, closest.path, childSex).toLowerCase()}`,
+        degree: degreeOf(closest.path),
+      };
     }
 
     // Sem caminho nenhum. Para quem é da família isso é "não se sabe como, mas é
     // parente"; para amigo ou conhecido não é resposta — é ruído (RN-015).
     const relationshipType = target?.relationshipType ?? 'FAMILY';
-    return relationshipType === 'FAMILY' ? 'Parente distante' : null;
+    return {
+      label: relationshipType === 'FAMILY' ? 'Parente distante' : null,
+      degree: null,
+    };
   };
+}
+
+/** Só o rótulo de cada pessoa — para quem não precisa do grau em número. */
+export function createKinshipResolver(
+  centralId: string,
+  allPeople: PersonNode[],
+  unions: UnionEdge[] = [],
+): (targetId: string) => string | null {
+  const resolve = createKinshipDetailResolver(centralId, allPeople, unions);
+  return (targetId) => resolve(targetId).label;
 }
 
 /**
@@ -305,5 +347,10 @@ function halfSiblingsOf(personId: string, graph: Graph): Set<string> {
 function kinshipLabel(ups: number, downs: number, sex: string | null): string {
   const entry = BLOOD_LABELS[`${ups}:${downs}`];
   if (entry) return gender(sex, entry);
-  return `Parente de ${Math.max(ups, downs)}º grau`;
+  return `Parente de ${degreeOf({ ups, downs })}º grau`;
+}
+
+/** O "Nº grau" que o app usa nos rótulos: o maior lado do caminho. */
+function degreeOf({ ups, downs }: BloodPath): number {
+  return Math.max(ups, downs);
 }
